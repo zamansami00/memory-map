@@ -21,6 +21,7 @@ import "leaflet/dist/leaflet.css";
 
 import { supabase } from "./supabaseClient";
 import { rowToMemory } from "./adapters/memoryAdapter";
+import { subscribeToMemoryChanges, publishMemoryChange } from "./observers/memoryObserver";
 
 // CAMERA MARKER
 function makeCameraIcon(color = "#8054D6") {
@@ -880,6 +881,23 @@ function App() {
 
   const userId = session?.user?.id;
 
+  // OBSERVER: react to memory changes published by the memory workflow.
+  useEffect(() => {
+    const unsubscribe = subscribeToMemoryChanges((event) => {
+      if (event.type === "created") {
+        setMemories(previous => [...previous, event.memory]);
+      } else if (event.type === "updated") {
+        setMemories(previous => previous.map(item =>
+          item.id === event.memory.id ? event.memory : item
+        ));
+      } else if (event.type === "deleted") {
+        setMemories(previous => previous.filter(item => item.id !== event.memoryId));
+      }
+    });
+
+    return unsubscribe;
+  }, []);
+
   // TRACK LOGIN STATE
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -1113,11 +1131,10 @@ function App() {
         (savedMemory.photo_url ? [{ photo_url: savedMemory.photo_url, storage_path: null }] : [])
     };
 
-    if (memory.id) {
-      setMemories(previous => previous.map(item => item.id === memory.id ? appMemory : item));
-    } else {
-      setMemories(previous => [...previous, appMemory]);
-    }
+    publishMemoryChange({
+      type: memory.id ? "updated" : "created",
+      memory: appMemory
+    });
 
     cancelAdding();
     return null;
@@ -1163,7 +1180,7 @@ function App() {
       return;
     }
 
-    setMemories(previous => previous.filter(m => m.id !== id));
+    publishMemoryChange({ type: "deleted", memoryId: id });
   }
 
   async function logoutUser() {
