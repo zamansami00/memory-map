@@ -26,18 +26,7 @@ function makeCameraIcon(color = "#8054D6") {
   return L.divIcon({
   className: "camera-marker",
   html: `
-    <div style="
-      background: ${color};
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 3px solid white;
-      box-shadow: 0 3px 10px #0004;
-      font-size: 23px;
-    "><img src="/assets/camera-pin.png" alt="" style="width:28px;height:28px;object-fit:contain" /></div>
+    <div class="camera-marker-bubble" style="--marker-color:${color}"><img src="/assets/camera-pin.png" alt="" class="camera-marker-image" /></div>
   `,
   iconSize: [48, 48],
   iconAnchor: [24, 24],
@@ -111,7 +100,7 @@ function PlaceSearch() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function searchPlace(e) {
+  async function searchLocation(e) {
     e.preventDefault();
 
     if (!query.trim()) return;
@@ -147,7 +136,7 @@ function PlaceSearch() {
     }
   }
 
-  function selectPlace(place) {
+  function selectLocationFromSearch(place) {
     const [lng, lat] = place.center;
 
     map.flyTo([lat, lng], 14);
@@ -157,81 +146,34 @@ function PlaceSearch() {
   }
 
   return (
-    <div style={{
-      position: "absolute",
-      top: "82px",
-      left: "15px",
-      zIndex: 1000,
-      width: "min(350px, 85vw)"
-    }}>
+    <div className="mm-style-001" >
 
-      <form onSubmit={searchPlace} style={{
-        display: "flex",
-        background: "white",
-        padding: "8px",
-        borderRadius: "14px",
-        boxShadow: "0 3px 12px #0003"
-      }}>
-        <input
+      <form className="mm-style-002" onSubmit={searchLocation} >
+        <input className="mm-style-003"
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search places..."
-          style={{
-            flex: 1,
-            minWidth: 0,
-            border: "none",
-            outline: "none",
-            padding: "10px",
-            fontSize: "14px"
-          }}
+          
         />
 
-        <button type="submit" disabled={loading} style={{
-          background: "#8054D6",
-          color: "white",
-          border: "none",
-          borderRadius: "10px",
-          padding: "10px 15px",
-          cursor: "pointer"
-        }}>
+        <button className="mm-style-004" type="submit" disabled={loading} >
           {loading ? "..." : "🔎"}
         </button>
       </form>
 
       {error && (
-        <div style={{
-          background: "white",
-          padding: "12px",
-          marginTop: "8px",
-          borderRadius: "10px",
-          color: "#D9534F"
-        }}>
+        <div className="mm-style-005" >
           {error}
         </div>
       )}
 
       {results.length > 0 && (
-        <div style={{
-          background: "white",
-          marginTop: "8px",
-          borderRadius: "12px",
-          overflow: "hidden",
-          boxShadow: "0 3px 12px #0003"
-        }}>
+        <div className="mm-style-006" >
           {results.map(place => (
-            <button
+            <button className="mm-style-007"
               key={place.id}
-              onClick={() => selectPlace(place)}
-              style={{
-                display: "block",
-                width: "100%",
-                padding: "13px",
-                textAlign: "left",
-                background: "white",
-                border: "none",
-                borderBottom: "1px solid #eee",
-                cursor: "pointer"
-              }}
+              onClick={() => selectLocationFromSearch(place)}
+              
             >
               📍 {place.place_name}
             </button>
@@ -243,23 +185,13 @@ function PlaceSearch() {
 }
 
 // LOGIN / SIGN UP PAGE
-function AuthPage({ onBack }) {
+function LoginView({ onBack }) {
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const fieldStyle = {
-    width: "100%",
-    padding: "12px",
-    border: "1px solid #E5DCEF",
-    borderRadius: "10px",
-    boxSizing: "border-box",
-    fontSize: "14px",
-    marginTop: "7px"
-  };
 
   async function submit(e) {
     e.preventDefault();
@@ -286,93 +218,59 @@ function AuthPage({ onBack }) {
   }
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "#FFF8F0",
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      padding: "20px",
-      fontFamily: "Arial, sans-serif",
-      color: "#30264A"
-    }}>
-      <form onSubmit={submit} style={{
-        background: "white",
-        width: "100%",
-        maxWidth: "400px",
-        padding: "30px",
-        borderRadius: "22px",
-        boxShadow: "0 10px 40px #0002",
-        boxSizing: "border-box"
-      }}>
-        <h2 style={{ color: "#8054D6", marginTop: 0 }}>
+    <div className="mm-style-008" >
+      <form className="mm-style-009" onSubmit={submit} >
+        <h2 className="mm-style-010" >
           📍 {mode === "login" ? "Welcome back" : "Create your account"}
         </h2>
 
         <label>
           Email
-          <input
+          <input className="memory-field-style"
             type="email"
             required
             value={email}
             onChange={e => setEmail(e.target.value)}
-            style={fieldStyle}
+            
           />
         </label>
 
-        <label style={{ display: "block", marginTop: "17px" }}>
+        <label className="mm-style-011" >
           Password
-          <input
+          <input className="memory-field-style"
             type="password"
             required
             minLength={6}
             value={password}
             onChange={e => setPassword(e.target.value)}
-            style={fieldStyle}
+            
           />
         </label>
 
-        {error && <p style={{ color: "#D9534F", fontSize: "13px" }}>{error}</p>}
-        {message && <p style={{ color: "#2E8B57", fontSize: "13px" }}>{message}</p>}
+        {error && <p className="mm-style-012" >{error}</p>}
+        {message && <p className="mm-style-013" >{message}</p>}
 
-        <button type="submit" disabled={loading} style={{
-          width: "100%",
-          background: "#8054D6",
-          color: "white",
-          border: "none",
-          borderRadius: "12px",
-          padding: "15px",
-          marginTop: "18px",
-          fontSize: "16px",
-          fontWeight: "bold",
-          cursor: "pointer"
-        }}>
+        <button className="mm-style-014" type="submit" disabled={loading} >
           {loading ? "Please wait..." : mode === "login" ? "Log In" : "Sign Up"}
         </button>
 
-        <p style={{ textAlign: "center", fontSize: "14px" }}>
+        <p className="mm-style-015" >
           {mode === "login" ? "New here? " : "Already have an account? "}
-          <span
+          <span className="mm-style-016"
             onClick={() => {
               setMode(mode === "login" ? "signup" : "login");
               setError("");
               setMessage("");
             }}
-            style={{ color: "#8054D6", cursor: "pointer", fontWeight: "bold" }}
+            
           >
             {mode === "login" ? "Sign up" : "Log in"}
           </span>
         </p>
 
-        <p
+        <p className="mm-style-017"
           onClick={onBack}
-          style={{
-            textAlign: "center",
-            fontSize: "13px",
-            color: "#756B83",
-            cursor: "pointer",
-            marginBottom: 0
-          }}
+          
         >
           ← Back to home
         </p>
@@ -380,7 +278,6 @@ function AuthPage({ onBack }) {
     </div>
   );
 }
-
 
 function initialsForName(name) {
   return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || "").join("");
@@ -417,47 +314,47 @@ function PeoplePage({ people, memories, onBack, onDeletePerson }) {
     : [];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#FFF8F0", padding: "28px 5%", fontFamily: "Arial, sans-serif", color: "#30264A", boxSizing: "border-box" }}>
+    <div className="mm-style-018" >
       {!selectedPerson ? (
         <>
-          <div style={{ maxWidth: 1250, margin: "0 auto" }}>
-            <button onClick={onBack} style={{ border: 0, background: "#F0E8FF", color: "#8054D6", padding: "11px 17px", borderRadius: 20, cursor: "pointer", fontWeight: "bold" }}>← Back</button>
-            <h1 style={{ color: "#8054D6", margin: "24px 0 18px" }}>People</h1>
-            <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search people..." style={{ width: "100%", maxWidth: 420, padding: 13, border: "1px solid #E5DCEF", borderRadius: 10, marginBottom: 24, boxSizing: "border-box" }} />
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(180px,1fr))", gap: 16 }}>
+          <div className="mm-style-019" >
+            <button className="mm-style-020" onClick={onBack} >← Back</button>
+            <h1 className="mm-style-021" >People</h1>
+            <input className="mm-style-022" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search people..."  />
+            <div className="mm-style-023" >
               {filtered.map(person => (
-                <button key={person.id} onClick={() => setSelectedPerson(person)} style={{ border: "none", background: "white", borderRadius: 16, padding: "22px 16px", display: "flex", alignItems: "center", gap: 13, boxShadow: "0 3px 12px #00000008", cursor: "pointer", textAlign: "left", color: "#30264A" }}>
-                  <span style={{ width: 48, height: 48, borderRadius: "50%", background: colorForPerson(person.name), color: "white", display: "grid", placeItems: "center", fontWeight: "bold", flexShrink: 0 }}>{initialsForName(person.name)}</span>
+                <button className="mm-style-024" key={person.id} onClick={() => setSelectedPerson(person)} >
+                  <span className="mm-style-025" style={{ "--person-color": colorForPerson(person.name) }}>{initialsForName(person.name)}</span>
                   <strong>{person.name}</strong>
                 </button>
               ))}
             </div>
-            {!filtered.length && <p style={{ color: "#81788D" }}>{people.length ? "No people match your search." : "No people added yet. Add names while creating or editing a memory."}</p>}
+            {!filtered.length && <p className="mm-style-026" >{people.length ? "No people match your search." : "No people added yet. Add names while creating or editing a memory."}</p>}
           </div>
         </>
       ) : (
         <>
-          <div style={{ maxWidth: 1250, margin: "0 auto" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 28 }}>
-              <button onClick={() => setSelectedPerson(null)} style={{ border: 0, background: "#F0E8FF", color: "#8054D6", padding: "11px 17px", borderRadius: 20, cursor: "pointer", fontWeight: "bold" }}>← People</button>
-              <h1 style={{ color: "#8054D6", margin: 0 }}>{selectedPerson.name}</h1>
+          <div className="mm-style-027" >
+            <div className="mm-style-028" >
+              <button className="mm-style-029" onClick={() => setSelectedPerson(null)} >← People</button>
+              <h1 className="mm-style-030" >{selectedPerson.name}</h1>
             </div>
             {personPhotos.length ? (
-              <main style={{ columns: "4 220px", columnGap: 16 }}>
+              <main className="mm-style-031" >
                 {personPhotos.map(photo => (
-                  <button key={photo.key} onClick={() => setLightboxPhoto(photo.url)} style={{ display: "block", width: "100%", padding: 0, border: 0, background: "transparent", margin: "0 0 16px", breakInside: "avoid", borderRadius: 15, overflow: "hidden", cursor: "zoom-in" }}>
-                    <img src={photo.url} alt="" loading="lazy" style={{ display: "block", width: "100%", height: "auto", borderRadius: 15 }} />
+                  <button className="mm-style-032" key={photo.key} onClick={() => setLightboxPhoto(photo.url)} >
+                    <img className="mm-style-033" src={photo.url} alt="" loading="lazy"  />
                   </button>
                 ))}
               </main>
             ) : (
-              <div style={{ background: "white", borderRadius: 18, padding: 42, textAlign: "center", color: "#81788D" }}>No photos for this person yet.</div>
+              <div className="mm-style-034" >No photos for this person yet.</div>
             )}
           </div>
           {lightboxPhoto && (
-            <div onClick={() => setLightboxPhoto(null)} style={{ position: "fixed", inset: 0, zIndex: 5000, background: "#171020E8", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, cursor: "zoom-out" }}>
-              <button onClick={() => setLightboxPhoto(null)} style={{ position: "absolute", top: 20, right: 22, border: 0, background: "#FFFFFFE8", color: "#30264A", borderRadius: "50%", width: 40, height: 40, fontSize: 24, cursor: "pointer" }}>×</button>
-              <img src={lightboxPhoto} alt="" style={{ maxWidth: "95vw", maxHeight: "88vh", objectFit: "contain", borderRadius: 10 }} />
+            <div className="mm-style-035" onClick={() => setLightboxPhoto(null)} >
+              <button className="mm-style-036" onClick={() => setLightboxPhoto(null)} >×</button>
+              <img className="mm-style-037" src={lightboxPhoto} alt=""  />
             </div>
           )}
         </>
@@ -496,7 +393,7 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
     marginTop: "7px"
   };
 
-  function handlePhotos(e) {
+  function handlePhotoUpload(e) {
     const selectedFiles = Array.from(e.target.files || []);
     if (!selectedFiles.length) return;
 
@@ -520,7 +417,7 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
     e.target.value = "";
   }
 
-  async function submitMemory(e) {
+  async function submitMemoryForm(e) {
     e.preventDefault();
 
     if (!title.trim()) {
@@ -554,85 +451,41 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
   }
 
   return (
-    <div
+    <div className="mm-style-038"
       onMouseDown={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "#0007",
-        zIndex: 3000,
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: "15px"
-      }}
+      
     >
 
       {/* OUTER POPUP CONTAINER */}
       <div
-        className="memory-modal-shell"
-        style={{
-          position: "relative",
-          background: "#FFFDFB",
-          width: "100%",
-          maxWidth: "460px",
-          maxHeight: "90vh",
-          overflow: "hidden",
-          borderRadius: "22px",
-          boxShadow: "0 10px 40px #0003"
-        }}
+        className="memory-modal-shell mm-style-039"
+        
       >
 
         {/* SCROLLABLE FORM */}
         <form
-          className="memory-form-scroll"
-          onSubmit={submitMemory}
-          style={{
-            position: "relative",
-            width: "100%",
-            maxHeight: "90vh",
-            overflowY: "auto",
-            padding: "25px",
-            paddingRight: "30px",
-            boxSizing: "border-box",
-            margin: 0
-          }}
+          className="memory-form-scroll mm-style-040"
+          onSubmit={submitMemoryForm}
+          
         >
 
           {/* CLOSE BUTTON */}
-          <button
+          <button className="mm-style-041"
             type="button"
             onClick={onClose}
             title="Close form"
-            style={{
-              position: "absolute",
-              top: "15px",
-              right: "15px",
-              width: "35px",
-              height: "35px",
-              borderRadius: "50%",
-              border: "none",
-              background: "#F0E8FF",
-              color: "#8054D6",
-              fontSize: "23px",
-              cursor: "pointer",
-              zIndex: 2
-            }}
+            
           >
             ×
           </button>
 
-          <h2 style={{
-            color: "#8054D6",
-            marginTop: 0,
-            paddingRight: "35px"
-          }}>
+          <h2 className="mm-style-042" >
             {existing ? "✏️ Edit Memory" : "📸 Add a Memory"}
           </h2>
 
-          <p style={{ color: "#777", fontSize: "13px" }}>
+          <p className="mm-style-043" >
             {existing
               ? "Update the details of this memory."
               : "Save a special moment at this location."}
@@ -640,44 +493,41 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
 
           <label>
             Memory Title *
-            <input
+            <input className="memory-field-style"
               value={title}
               onChange={e => setTitle(e.target.value)}
               placeholder="e.g. My trip to Swat"
-              style={fieldStyle}
+              
             />
           </label>
 
-          <label style={{ display: "block", marginTop: "17px" }}>
+          <label className="mm-style-044" >
             Description
-            <textarea
+            <textarea className="mm-style-045 memory-field-style"
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="Write about this beautiful moment..."
               rows="3"
-              style={{
-                ...fieldStyle,
-                resize: "vertical"
-              }}
+              
             />
           </label>
 
-          <label style={{ display: "block", marginTop: "17px" }}>
+          <label className="mm-style-046" >
             Memory Date
-            <input
+            <input className="memory-field-style"
               type="date"
               value={date}
               onChange={e => setDate(e.target.value)}
-              style={fieldStyle}
+              
             />
           </label>
 
-          <label style={{ display: "block", marginTop: "17px" }}>
+          <label className="mm-style-047" >
             Category
-            <select
+            <select className="memory-field-style"
               value={category}
               onChange={e => setCategory(e.target.value)}
-              style={fieldStyle}
+              
             >
               <option>Travel</option>
               <option>Family</option>
@@ -687,98 +537,67 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
             </select>
           </label>
 
-          <label style={{ display: "block", marginTop: "17px" }}>
+          <label className="mm-style-048" >
             Custom Tag (choose one)
-            <select value={tagId} onChange={e => setTagId(e.target.value)} style={fieldStyle}>
+            <select className="memory-field-style" value={tagId} onChange={e => setTagId(e.target.value)} >
               <option value="">Untagged</option>
               {tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
             </select>
           </label>
 
-          <div style={{ marginTop: "17px" }}>
+          <div className="mm-style-049" >
             <strong>People in this memory</strong>
-            <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 9 }}>
-              {selectedPeople.map(name => <span key={name} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#F0E8FF", color: "#60439A", borderRadius: 18, padding: "6px 10px", fontSize: 13 }}><b>{initialsForName(name)}</b>{name}<button type="button" onClick={() => setSelectedPeople(list => list.filter(item => item !== name))} style={{ border: 0, background: "transparent", color: "#8054D6", cursor: "pointer", padding: 0 }}>×</button></span>)}
+            <div className="mm-style-050" >
+              {selectedPeople.map(name => <span className="mm-style-051" key={name} ><b>{initialsForName(name)}</b>{name}<button className="mm-style-052" type="button" onClick={() => setSelectedPeople(list => list.filter(item => item !== name))} >×</button></span>)}
             </div>
-            <div style={{ display: "flex", gap: 8, marginTop: 9 }}>
-              <input value={personInput} onChange={e => setPersonInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); const clean = personInput.trim().replace(/\s+/g, " "); if (clean && !selectedPeople.some(name => name.toLowerCase() === clean.toLowerCase())) setSelectedPeople(list => [...list, clean]); setPersonInput(""); } }} list="memory-people-suggestions" placeholder="Enter a person's name" style={{ ...fieldStyle, marginTop: 0, flex: 1, minWidth: 0 }} />
+            <div className="mm-style-053" >
+              <input className="mm-style-054 memory-field-style" value={personInput} onChange={e => setPersonInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); const clean = personInput.trim().replace(/\s+/g, " "); if (clean && !selectedPeople.some(name => name.toLowerCase() === clean.toLowerCase())) setSelectedPeople(list => [...list, clean]); setPersonInput(""); } }} list="memory-people-suggestions" placeholder="Enter a person's name"  />
               <datalist id="memory-people-suggestions">{people.map(person => <option key={person.id} value={person.name} />)}</datalist>
-              <button type="button" onClick={() => { const clean = personInput.trim().replace(/\s+/g, " "); if (clean && !selectedPeople.some(name => name.toLowerCase() === clean.toLowerCase())) setSelectedPeople(list => [...list, clean]); setPersonInput(""); }} style={{ border: 0, borderRadius: 9, padding: "0 14px", background: "#8054D6", color: "white", cursor: "pointer" }}>＋ Add</button>
+              <button className="mm-style-055" type="button" onClick={() => { const clean = personInput.trim().replace(/\s+/g, " "); if (clean && !selectedPeople.some(name => name.toLowerCase() === clean.toLowerCase())) setSelectedPeople(list => [...list, clean]); setPersonInput(""); }} >＋ Add</button>
             </div>
-            <p style={{ color: "#81788D", fontSize: 12, margin: "6px 0 0" }}>Press Enter or Add. Previously used names appear as suggestions.</p>
+            <p className="mm-style-056" >Press Enter or Add. Previously used names appear as suggestions.</p>
           </div>
 
-          <label style={{ display: "block", marginTop: "17px" }}>
+          <label className="mm-style-057" >
             Upload Photos (you can select multiple)
-            <input
+            <input className="mm-style-058 memory-field-style"
               type="file"
               accept="image/*"
               multiple
-              onChange={handlePhotos}
-              style={{ ...fieldStyle, background: "white" }}
+              onChange={handlePhotoUpload}
+              
             />
           </label>
 
           {photoPreviews.length > 0 && (
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(90px, 1fr))",
-              gap: "9px",
-              marginTop: "12px"
-            }}>
+            <div className="mm-style-059" >
               {photoPreviews.map((preview, index) => (
-                <img
+                <img className="mm-style-060"
                   key={`${index}-${preview}`}
                   src={preview}
                   alt={`Memory preview ${index + 1}`}
-                  style={{
-                    width: "100%",
-                    height: "95px",
-                    objectFit: "cover",
-                    borderRadius: "10px"
-                  }}
+                  
                 />
               ))}
             </div>
           )}
-          <p style={{ color: "#756B83", fontSize: "12px", marginTop: "7px" }}>
+          <p className="mm-style-061" >
             Each photo must be 5 MB or smaller. New photos are added to existing ones.
           </p>
 
-          <div style={{
-            background: "#F0E8FF",
-            padding: "12px",
-            borderRadius: "10px",
-            marginTop: "17px",
-            fontSize: "13px"
-          }}>
+          <div className="mm-style-062" >
             📍 Selected coordinates:
             <br />
             {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
           </div>
 
           {error && (
-            <p style={{
-              color: "#D9534F",
-              fontSize: "13px"
-            }}>
+            <p className="mm-style-063" >
               {error}
             </p>
           )}
 
-          <button type="submit" disabled={saving} style={{
-            width: "100%",
-            background: "#8054D6",
-            color: "white",
-            border: "none",
-            borderRadius: "12px",
-            padding: "15px",
-            marginTop: "18px",
-            fontSize: "16px",
-            fontWeight: "bold",
-            cursor: "pointer",
-            opacity: saving ? 0.7 : 1
-          }}>
+          <button className="mm-style-064" type="submit" disabled={saving} style={{ "--save-opacity": saving ? 0.7 : 1 }}>
             {saving
               ? "Saving..."
               : existing ? "Update Memory ✅" : "Save Memory ❤️"}
@@ -790,9 +609,8 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
   );
 }
 
-
 // TIMELINE PAGE
-function TimelinePage({ memories, onBack, onOpenMap }) {
+function TimelineView({ memories, onBack, onOpenMap }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
 
@@ -821,75 +639,42 @@ function TimelinePage({ memories, onBack, onOpenMap }) {
     return years;
   }, {});
 
-  const pageStyle = {
-    minHeight: "100vh",
-    background: "#FFF8F0",
-    color: "#30264A",
-    fontFamily: "Arial, sans-serif",
-    padding: "24px",
-    boxSizing: "border-box"
-  };
-
   return (
-    <div style={pageStyle}>
-      <div style={{
-        maxWidth: "1050px",
-        margin: "0 auto",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: "12px",
-        flexWrap: "wrap"
-      }}>
-        <button onClick={onBack} style={{
-          background: "white", border: "none", borderRadius: "12px",
-          padding: "12px 18px", cursor: "pointer", fontWeight: "bold"
-        }}>← Back</button>
-        <div style={{ color: "#8054D6", fontWeight: "bold" }}>📍 Memory Map</div>
+    <div className="timeline-page" >
+      <div className="mm-style-065" >
+        <button className="mm-style-066" onClick={onBack} >← Back</button>
+        <div className="mm-style-067" >📍 Memory Map</div>
       </div>
 
-      <header style={{ maxWidth: "850px", margin: "45px auto 30px", textAlign: "center" }}>
-        <div style={{ fontSize: "42px" }}>🕰️</div>
-        <h1 style={{ color: "#8054D6", margin: "10px 0" }}>Your Memory Timeline</h1>
-        <p style={{ color: "#756B83", margin: 0 }}>
+      <header className="mm-style-068" >
+        <div className="mm-style-069" >🕰️</div>
+        <h1 className="mm-style-070" >Your Memory Timeline</h1>
+        <p className="mm-style-071" >
           Every memory has a date. Revisit your story, one moment at a time.
         </p>
       </header>
 
-      <div style={{
-        maxWidth: "850px", margin: "0 auto 30px", display: "flex",
-        gap: "10px", flexWrap: "wrap"
-      }}>
-        <input
+      <div className="mm-style-072" >
+        <input className="mm-style-073"
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search memories..."
-          style={{
-            flex: "1 1 220px", minWidth: 0, padding: "13px 15px",
-            border: "1px solid #E5DCEF", borderRadius: "12px", fontSize: "14px"
-          }}
+          
         />
-        <select
+        <select className="mm-style-074"
           value={category}
           onChange={e => setCategory(e.target.value)}
-          style={{
-            flex: "0 1 180px", padding: "13px 15px",
-            border: "1px solid #E5DCEF", borderRadius: "12px",
-            background: "white", fontSize: "14px"
-          }}
+          
         >
           {categories.map(item => <option key={item}>{item}</option>)}
         </select>
       </div>
 
-      <main style={{ maxWidth: "850px", margin: "0 auto" }}>
+      <main className="mm-style-075" >
         {filtered.length === 0 ? (
-          <div style={{
-            background: "white", padding: "45px 20px", borderRadius: "20px",
-            textAlign: "center", color: "#756B83"
-          }}>
-            <div style={{ fontSize: "38px" }}>📷</div>
-            <h2 style={{ color: "#8054D6" }}>
+          <div className="mm-style-076" >
+            <div className="mm-style-077" >📷</div>
+            <h2 className="mm-style-078" >
               {memories.length === 0 ? "No memories yet" : "No matching memories"}
             </h2>
             <p>
@@ -906,51 +691,30 @@ function TimelinePage({ memories, onBack, onOpenMap }) {
               return Number(b) - Number(a);
             })
             .map(([year, months]) => (
-              <section key={year} style={{ marginBottom: "38px" }}>
-                <h2 style={{
-                  color: "#8054D6", fontSize: "28px", margin: "0 0 18px",
-                  borderBottom: "2px solid #E9DDFB", paddingBottom: "10px"
-                }}>{year}</h2>
+              <section className="mm-style-079" key={year} >
+                <h2 className="mm-style-080" >{year}</h2>
 
                 {Object.entries(months).map(([month, monthMemories]) => (
-                  <div key={month} style={{ marginBottom: "25px" }}>
-                    <h3 style={{ color: "#756B83", margin: "0 0 12px" }}>{month}</h3>
-                    <div style={{ display: "grid", gap: "14px" }}>
+                  <div className="mm-style-081" key={month} >
+                    <h3 className="mm-style-082" >{month}</h3>
+                    <div className="mm-style-083" >
                       {monthMemories.map(memory => (
-                        <article key={memory.id} style={{
-                          display: "grid",
-                          gridTemplateColumns: (memory.photos?.length || memory.photo) ? "minmax(110px, 190px) 1fr" : "1fr",
-                          background: "white", borderRadius: "18px",
-                          overflow: "hidden", boxShadow: "0 4px 16px #30264A10"
-                        }}>
+                        <article className="mm-style-084" key={memory.id} style={{ "--memory-grid-columns": (memory.photos?.length || memory.photo) ? "minmax(110px, 190px) 1fr" : "1fr" }}>
                           {(memory.photos?.[0]?.photo_url || memory.photo) && (
-                            <img src={memory.photos?.[0]?.photo_url || memory.photo} alt={memory.title} style={{
-                              width: "100%", height: "100%", minHeight: "155px",
-                              maxHeight: "220px", objectFit: "cover"
-                            }}/>
+                            <img className="mm-style-085" src={memory.photos?.[0]?.photo_url || memory.photo} alt={memory.title} />
                           )}
-                          <div style={{ padding: "18px" }}>
-                            <div style={{
-                              color: "#F28C72", fontSize: "12px",
-                              fontWeight: "bold", marginBottom: "7px"
-                            }}>
+                          <div className="mm-style-086" >
+                            <div className="mm-style-087" >
                               📅 {memory.date} {memory.category ? ` · ${memory.category}` : ""}
                             </div>
-                            <h3 style={{ margin: "0 0 8px", color: "#30264A" }}>
+                            <h3 className="mm-style-088" >
                               {memory.title}
                             </h3>
-                            <p style={{
-                              color: "#756B83", fontSize: "14px", lineHeight: 1.5,
-                              margin: "0 0 14px", whiteSpace: "pre-wrap"
-                            }}>
+                            <p className="mm-style-089" >
                               {memory.description || "A moment worth remembering."}
                             </p>
-                            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                            <button onClick={() => onOpenMap(memory.location)} style={{
-                              background: "#F0E8FF", color: "#8054D6",
-                              border: "none", borderRadius: "10px",
-                              padding: "9px 13px", cursor: "pointer", fontWeight: "bold"
-                            }}>📍 View on map</button>
+                            <div className="mm-style-090" >
+                            <button className="mm-style-091" onClick={() => onOpenMap(memory.location)} >📍 View on map</button>
                             </div>
                           </div>
                         </article>
@@ -962,16 +726,15 @@ function TimelinePage({ memories, onBack, onOpenMap }) {
             ))
         )}
       </main>
-      <p style={{ textAlign: "center", color: "#9A91A6", fontSize: "13px", marginTop: "35px" }}>
+      <p className="mm-style-092" >
         {filtered.length} of {memories.length} memories
       </p>
     </div>
   );
 }
 
-
 // PINTEREST-STYLE PHOTO GALLERY
-function GalleryPage({ memories, onBack, onOpenMemory, onToggleFavorite }) {
+function GalleryView({ memories, onBack, onOpenMemory, onToggleFavorite }) {
   const [selectedMemory, setSelectedMemory] = useState(null);
   const [search, setSearch] = useState("");
 
@@ -993,58 +756,57 @@ function GalleryPage({ memories, onBack, onOpenMemory, onToggleFavorite }) {
   });
 
   return (
-    <div style={{ minHeight: "100vh", background: "#FFF8F0", color: "#30264A", fontFamily: "Arial, sans-serif", padding: "24px", boxSizing: "border-box" }}>
-      <div style={{ maxWidth: "1250px", margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-        <button onClick={onBack} style={{ background: "white", border: "none", borderRadius: "12px", padding: "12px 18px", cursor: "pointer", fontWeight: "bold" }}>← Back</button>
-        <div style={{ color: "#8054D6", fontWeight: "bold" }}>📍 Memory Map</div>
+    <div className="mm-style-093" >
+      <div className="mm-style-094" >
+        <button className="mm-style-095" onClick={onBack} >← Back</button>
+        <div className="mm-style-096" >📍 Memory Map</div>
       </div>
 
-      <header style={{ textAlign: "center", margin: "38px auto 28px" }}>
-        <div style={{ fontSize: "42px" }}><img src="/assets/camera-pin.png" alt="" style="width:28px;height:28px;object-fit:contain" /></div>
-        <h1 style={{ color: "#8054D6", margin: "10px 0" }}>Your Memory Gallery</h1>
-        <p style={{ color: "#756B83", margin: "0 0 20px" }}>A beautiful collection of moments, places, and people.</p>
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search memories..." style={{ width: "min(420px, 90%)", padding: "13px 16px", border: "1px solid #E5DCEF", borderRadius: "24px", fontSize: "14px", boxSizing: "border-box" }} />
+      <header className="mm-style-097" >
+        <div className="mm-style-098" ><img src="/assets/camera-pin.png" alt="" className="camera-marker-image" /></div>
+        <h1 className="mm-style-099" >Your Memory Gallery</h1>
+        <p className="mm-style-100" >A beautiful collection of moments, places, and people.</p>
+        <input className="mm-style-101" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search memories..."  />
       </header>
 
       {photos.length === 0 ? (
-        <div style={{ maxWidth: "600px", margin: "30px auto", background: "white", padding: "45px 20px", borderRadius: "20px", textAlign: "center", color: "#756B83" }}>
-          <div style={{ fontSize: "42px" }}>🖼️</div>
-          <h2 style={{ color: "#8054D6" }}>{memories.length ? "No photos found" : "Your gallery is waiting"}</h2>
+        <div className="mm-style-102" >
+          <div className="mm-style-103" >🖼️</div>
+          <h2 className="mm-style-104" >{memories.length ? "No photos found" : "Your gallery is waiting"}</h2>
           <p>{memories.length ? "Try another search." : "Add photos to your memories and they will appear here."}</p>
         </div>
       ) : (
-        <main style={{ maxWidth: "1250px", margin: "0 auto", columns: "4 220px", columnGap: "16px" }}>
+        <main className="mm-style-105" >
           {photos.map(item => (
-            <article key={item.key} onClick={() => setSelectedMemory(item.memory)} style={{ breakInside: "avoid", marginBottom: "16px", background: "white", borderRadius: "16px", overflow: "hidden", boxShadow: "0 4px 16px #30264A12", cursor: "pointer" }}>
-              <img src={item.photo_url} alt={item.memory.title || "Memory photo"} loading="lazy" style={{ display: "block", width: "100%", height: "auto", maxHeight: "520px", objectFit: "cover" }} />
-              <div style={{ padding: "12px 14px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-                  <div style={{ fontWeight: "bold", color: "#30264A", marginBottom: "5px" }}>{item.memory.title || "Untitled memory"}</div>
-                  <button aria-label="Toggle favorite" onClick={e => { e.stopPropagation(); onToggleFavorite(item.memory, item); }} style={{ border: "none", background: "#FFF0F3", color: item.is_favorite ? "#D6336C" : "#8B8198", borderRadius: "50%", width: "34px", height: "34px", cursor: "pointer", fontSize: "19px", flexShrink: 0 }}>{item.is_favorite ? "♥" : "♡"}</button>
+            <article className="mm-style-106" key={item.key} onClick={() => setSelectedMemory(item.memory)} >
+              <img className="mm-style-107" src={item.photo_url} alt={item.memory.title || "Memory photo"} loading="lazy"  />
+              <div className="mm-style-108" >
+                <div className="mm-style-109" >
+                  <div className="mm-style-110" >{item.memory.title || "Untitled memory"}</div>
+                  <button className="mm-style-111" aria-label="Toggle favorite" onClick={e => { e.stopPropagation(); onToggleFavorite(item.memory, item); }} style={{ "--favorite-color": item.is_favorite ? "#D6336C" : "#8B8198" }}>{item.is_favorite ? "♥" : "♡"}</button>
                 </div>
-                <div style={{ fontSize: "12px", color: "#8B8198" }}>📅 {item.memory.date || "Date not available"}</div>
+                <div className="mm-style-112" >📅 {item.memory.date || "Date not available"}</div>
               </div>
             </article>
           ))}
         </main>
       )}
-      <p style={{ textAlign: "center", color: "#9A91A6", fontSize: "13px", margin: "30px 0 5px" }}>{photos.length} photos</p>
+      <p className="mm-style-113" >{photos.length} photos</p>
 
       {selectedMemory && (
-        <div onClick={() => setSelectedMemory(null)} style={{ position: "fixed", inset: 0, zIndex: 2000, background: "#171020A8", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
-          <div onClick={e => e.stopPropagation()} style={{ width: "min(520px, 100%)", maxHeight: "85vh", overflowY: "auto", background: "white", borderRadius: "20px", padding: "24px", boxSizing: "border-box" }}>
-            <button onClick={() => setSelectedMemory(null)} style={{ float: "right", border: "none", background: "#F0E8FF", color: "#8054D6", borderRadius: "50%", width: "34px", height: "34px", cursor: "pointer", fontSize: "18px" }}>×</button>
-            <h2 style={{ color: "#8054D6", marginTop: "4px" }}>{selectedMemory.title}</h2>
-            <p style={{ color: "#8B8198", fontSize: "13px" }}>📅 {selectedMemory.date} · {selectedMemory.category}</p>
-            <p style={{ color: "#756B83", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{selectedMemory.description || "A moment worth remembering."}</p>
-            <button onClick={() => onOpenMemory(selectedMemory)} style={{ background: "#8054D6", color: "white", border: "none", borderRadius: "10px", padding: "11px 16px", cursor: "pointer", fontWeight: "bold" }}>📍 View on map</button>
+        <div className="mm-style-114" onClick={() => setSelectedMemory(null)} >
+          <div className="mm-style-115" onClick={e => e.stopPropagation()} >
+            <button className="mm-style-116" onClick={() => setSelectedMemory(null)} >×</button>
+            <h2 className="mm-style-117" >{selectedMemory.title}</h2>
+            <p className="mm-style-118" >📅 {selectedMemory.date} · {selectedMemory.category}</p>
+            <p className="mm-style-119" >{selectedMemory.description || "A moment worth remembering."}</p>
+            <button className="mm-style-120" onClick={() => onOpenMemory(selectedMemory)} >📍 View on map</button>
           </div>
         </div>
       )}
     </div>
   );
 }
-
 
 // FAVORITES PAGE — INDIVIDUAL PHOTOS, NOT WHOLE MEMORIES
 function FavoritesPage({ memories, onBack, onToggleFavorite, onOpenMap }) {
@@ -1062,37 +824,37 @@ function FavoritesPage({ memories, onBack, onToggleFavorite, onOpenMap }) {
   });
 
   return (
-    <div style={{ minHeight: "100vh", background: "#FFF8F0", color: "#30264A", fontFamily: "Arial, sans-serif", padding: "24px", boxSizing: "border-box" }}>
-      <div style={{ maxWidth: "1250px", margin: "0 auto" }}>
-        <button onClick={onBack} style={{ background: "white", border: "none", borderRadius: "12px", padding: "12px 18px", cursor: "pointer", fontWeight: "bold" }}>← Back</button>
-        <header style={{ textAlign: "center", margin: "38px auto 30px" }}>
-          <div style={{ fontSize: "42px" }}>❤️</div>
-          <h1 style={{ color: "#8054D6", margin: "10px 0" }}>Your Favorite Photos</h1>
-          <p style={{ color: "#756B83" }}>Only the individual photos you have hearted appear here.</p>
+    <div className="mm-style-121" >
+      <div className="mm-style-122" >
+        <button className="mm-style-123" onClick={onBack} >← Back</button>
+        <header className="mm-style-124" >
+          <div className="mm-style-125" >❤️</div>
+          <h1 className="mm-style-126" >Your Favorite Photos</h1>
+          <p className="mm-style-127" >Only the individual photos you have hearted appear here.</p>
         </header>
         {favoritePhotos.length === 0 ? (
-          <div style={{ background: "white", padding: "45px 20px", borderRadius: "20px", textAlign: "center", color: "#756B83" }}>
-            <h2 style={{ color: "#8054D6" }}>No favorite photos yet</h2>
+          <div className="mm-style-128" >
+            <h2 className="mm-style-129" >No favorite photos yet</h2>
             <p>Open Gallery and tap the heart on any individual photo.</p>
           </div>
         ) : (
-          <main style={{ columns: "4 220px", columnGap: "16px" }}>
+          <main className="mm-style-130" >
             {favoritePhotos.map(item => (
-              <article key={item.key} style={{ breakInside: "avoid", marginBottom: "16px", background: "white", borderRadius: "16px", overflow: "hidden", boxShadow: "0 4px 16px #30264A12" }}>
-                <img src={item.photo_url} alt={item.memory.title || "Favorite photo"} loading="lazy" style={{ display: "block", width: "100%", height: "auto", maxHeight: "520px", objectFit: "cover" }} />
-                <div style={{ padding: "12px 14px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-                    <div style={{ fontWeight: "bold", color: "#30264A" }}>{item.memory.title || "Untitled memory"}</div>
-                    <button onClick={() => onToggleFavorite(item.memory, item)} aria-label="Remove photo from favorites" style={{ border: "none", background: "#FFF0F3", color: "#D6336C", borderRadius: "50%", width: "34px", height: "34px", cursor: "pointer", fontSize: "19px", flexShrink: 0 }}>♥</button>
+              <article className="mm-style-131" key={item.key} >
+                <img className="mm-style-132" src={item.photo_url} alt={item.memory.title || "Favorite photo"} loading="lazy"  />
+                <div className="mm-style-133" >
+                  <div className="mm-style-134" >
+                    <div className="mm-style-135" >{item.memory.title || "Untitled memory"}</div>
+                    <button className="mm-style-136" onClick={() => onToggleFavorite(item.memory, item)} aria-label="Remove photo from favorites" >♥</button>
                   </div>
-                  <div style={{ fontSize: "12px", color: "#8B8198", marginTop: "5px" }}>📅 {item.memory.date || "Date not available"}</div>
-                  <button onClick={() => onOpenMap(item.memory.location)} style={{ marginTop: "10px", background: "#F0E8FF", color: "#8054D6", border: "none", borderRadius: "10px", padding: "8px 12px", cursor: "pointer", fontWeight: "bold" }}>📍 View memory on map</button>
+                  <div className="mm-style-137" >📅 {item.memory.date || "Date not available"}</div>
+                  <button className="mm-style-138" onClick={() => onOpenMap(item.memory.location)} >📍 View memory on map</button>
                 </div>
               </article>
             ))}
           </main>
         )}
-        <p style={{ textAlign: "center", color: "#9A91A6", fontSize: "13px", marginTop: "30px" }}>{favoritePhotos.length} favorite photos</p>
+        <p className="mm-style-139" >{favoritePhotos.length} favorite photos</p>
       </div>
     </div>
   );
@@ -1140,7 +902,7 @@ function App() {
       return;
     }
 
-    async function loadMemories() {
+    async function getMemories() {
       setLoadError("");
       const { data: tagRows, error: tagError } = await supabase.from("memory_tags").select("*").order("name");
       if (tagError) { setLoadError("Could not load tags: " + tagError.message); return; }
@@ -1204,7 +966,7 @@ function App() {
       }));
     }
 
-    loadMemories();
+    getMemories();
   }, [userId]);
 
   async function createTag(e) {
@@ -1235,7 +997,7 @@ function App() {
   }
 
   // SAVE (ADD OR EDIT). Returns an error message, or null on success.
-  async function saveMemory(memory, photoFiles = []) {
+  async function createOrUpdateMemory(memory, photoFiles = []) {
     const row = {
       title: memory.title,
       description: memory.description,
@@ -1404,13 +1166,13 @@ function App() {
     setMemories(previous => previous.filter(m => m.id !== id));
   }
 
-  async function logout() {
+  async function logoutUser() {
     await supabase.auth.signOut();
     cancelAdding();
     setCurrentPage("home");
   }
 
-  function selectMemoryLocation(location) {
+  function selectLocation(location) {
     setSelectedLocation(location);
     setShowMemoryForm(true);
   }
@@ -1418,7 +1180,7 @@ function App() {
   // WAIT FOR LOGIN CHECK
   if (authLoading) {
     return (
-      <div style={{ padding: "40px", fontFamily: "Arial, sans-serif" }}>
+      <div className="mm-style-140" >
         Loading...
       </div>
     );
@@ -1426,25 +1188,25 @@ function App() {
 
   // MAP AND TIMELINE REQUIRE LOGIN
   if ((currentPage === "map" || currentPage === "timeline" || currentPage === "gallery" || currentPage === "favorites" || currentPage === "tags" || currentPage === "people") && !session) {
-    return <AuthPage onBack={() => setCurrentPage("home")} />;
+    return <LoginView onBack={() => setCurrentPage("home")} />;
   }
 
   // CUSTOM TAGS PAGE
   if (currentPage === "tags") {
     return (
-      <div style={{ minHeight: "100vh", background: "#FFF8F0", padding: "35px 6%", fontFamily: "Arial, sans-serif", color: "#30264A" }}>
-        <button onClick={() => setCurrentPage("map")} style={{ border: 0, background: "#F0E8FF", color: "#8054D6", padding: "11px 17px", borderRadius: 20, cursor: "pointer" }}>← Back to Map</button>
-        <h1 style={{ color: "#8054D6" }}>🏷️ Your Custom Tags</h1>
+      <div className="mm-style-141" >
+        <button className="mm-style-142" onClick={() => setCurrentPage("map")} >← Back to Map</button>
+        <h1 className="mm-style-143" >🏷️ Your Custom Tags</h1>
         <p>Create labels for your memories. Each memory can have one tag.</p>
-        <form onSubmit={createTag} style={{ display: "flex", gap: 10, flexWrap: "wrap", background: "white", padding: 18, borderRadius: 16, maxWidth: 650 }}>
-          <input value={tagName} onChange={e => setTagName(e.target.value)} placeholder="Tag name (e.g. Adventure)" maxLength={30} required style={{ flex: 1, minWidth: 180, padding: 12, border: "1px solid #ddd", borderRadius: 9 }} />
-          <input type="color" value={tagColor} onChange={e => setTagColor(e.target.value)} title="Choose tag color" style={{ width: 55, height: 44, border: 0, background: "transparent" }} />
-          <button type="submit" style={{ background: "#8054D6", color: "white", border: 0, borderRadius: 9, padding: "12px 18px", cursor: "pointer" }}>＋ Create Tag</button>
+        <form className="mm-style-144" onSubmit={createTag} >
+          <input className="mm-style-145" value={tagName} onChange={e => setTagName(e.target.value)} placeholder="Tag name (e.g. Adventure)" maxLength={30} required  />
+          <input className="mm-style-146" type="color" value={tagColor} onChange={e => setTagColor(e.target.value)} title="Choose tag color"  />
+          <button className="mm-style-147" type="submit" >＋ Create Tag</button>
         </form>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(190px,1fr))", gap: 14, marginTop: 25, maxWidth: 850 }}>
-          {tags.map(tag => <div key={tag.id} style={{ background: "white", padding: 17, borderRadius: 14, display: "flex", alignItems: "center", gap: 10 }}><span style={{ width: 18, height: 18, borderRadius: "50%", background: tag.color, flexShrink: 0 }} /><strong style={{ flex: 1 }}>{tag.name}</strong><button onClick={() => deleteTag(tag)} title="Delete tag" style={{ border: 0, background: "#FFF0F0", color: "#C44", borderRadius: 8, padding: 7, cursor: "pointer" }}>🗑️</button></div>)}
+        <div className="mm-style-148" >
+          {tags.map(tag => <div className="mm-style-149" key={tag.id} ><span className="mm-style-150" style={{ "--tag-color": tag.color }} /><strong className="mm-style-151" >{tag.name}</strong><button className="mm-style-152" onClick={() => deleteTag(tag)} title="Delete tag" >🗑️</button></div>)}
         </div>
-        {!tags.length && <p style={{ color: "#81788D", marginTop: 25 }}>No custom tags yet. Create your first one above.</p>}
+        {!tags.length && <p className="mm-style-153" >No custom tags yet. Create your first one above.</p>}
       </div>
     );
   }
@@ -1461,7 +1223,7 @@ function App() {
   // PHOTO GALLERY PAGE
   if (currentPage === "gallery") {
     return (
-      <GalleryPage
+      <GalleryView
         memories={memories}
         onBack={() => setCurrentPage("home")}
         onToggleFavorite={toggleFavorite}
@@ -1476,7 +1238,7 @@ function App() {
   // TIMELINE PAGE
   if (currentPage === "timeline") {
     return (
-      <TimelinePage
+      <TimelineView
         memories={memories}
         onBack={() => setCurrentPage("home")}
         onOpenMap={location => {
@@ -1505,17 +1267,12 @@ function App() {
   // FULL SCREEN MAP
   if (currentPage === "map") {
     return (
-      <div style={{
-        position: "fixed",
-        inset: 0,
-        width: "100%",
-        height: "100vh"
-      }}>
+      <div className="mm-style-154" >
 
-        <MapContainer
+        <MapContainer className="mm-style-155"
           center={mapCenter}
           zoom={5}
-          style={{ height: "100%", width: "100%" }}
+          
         >
 
           <EnglishMapLayer />
@@ -1524,46 +1281,33 @@ function App() {
 
           <MapClickHandler
             addMode={addMode}
-            onLocationSelect={selectMemoryLocation}
+            onLocationSelect={selectLocation}
           />
 
           {/* TAG FILTER AND MAP LEGEND */}
-          <div style={{
-            position: "absolute",
-            right: "15px",
-            top: "75px",
-            zIndex: 1000,
-            width: "min(230px, 45vw)",
-            maxHeight: "55vh",
-            overflowY: "auto",
-            background: "white",
-            padding: "14px",
-            borderRadius: "14px",
-            boxShadow: "0 3px 14px #0003",
-            fontFamily: "Arial, sans-serif"
-          }}>
-            <strong style={{ display: "block", marginBottom: "10px", color: "#30264A" }}>Filter map</strong>
-            <select
+          <div className="mm-style-156" >
+            <strong className="mm-style-157" >Filter map</strong>
+            <select className="mm-style-158"
               value={selectedTagFilter}
               onChange={e => setSelectedTagFilter(e.target.value)}
-              style={{ width: "100%", padding: "9px", border: "1px solid #ddd", borderRadius: "8px", marginBottom: "12px" }}
+              
             >
               <option value="all">All memories</option>
               <option value="untagged">Untagged</option>
               {tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
             </select>
-            <strong style={{ display: "block", fontSize: "13px", marginBottom: "8px", color: "#514765" }}>Map legend</strong>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "7px", fontSize: "13px" }}>
-              <span style={{ width: 13, height: 13, borderRadius: "50%", background: "#A7A0B2" }} />
+            <strong className="mm-style-159" >Map legend</strong>
+            <div className="mm-style-160" >
+              <span className="mm-style-161"  />
               Untagged
             </div>
             {tags.map(tag => (
-              <div key={tag.id} style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "7px", fontSize: "13px" }}>
-                <span style={{ width: 13, height: 13, borderRadius: "50%", background: tag.color }} />
+              <div className="mm-style-162" key={tag.id} >
+                <span className="mm-style-163" style={{ "--tag-color": tag.color }} />
                 {tag.name}
               </div>
             ))}
-            <div style={{ fontSize: "11px", color: "#81788D", marginTop: "8px" }}>
+            <div className="mm-style-164" >
               Showing {memories.filter(memory => selectedTagFilter === "all" || (selectedTagFilter === "untagged" ? !memory.tag_id : memory.tag_id === selectedTagFilter)).length} memories
             </div>
           </div>
@@ -1578,18 +1322,14 @@ function App() {
               icon={makeCameraIcon(tags.find(tag => tag.id === memory.tag_id)?.color || "#A7A0B2")}
             >
               <Popup>
-                <div style={{ minWidth: "160px" }}>
+                <div className="mm-style-165" >
                   <strong>{memory.title}</strong>
 
                   {(memory.photos?.[0]?.photo_url || memory.photo) && (
-                    <img
+                    <img className="mm-style-166"
                       src={memory.photos?.[0]?.photo_url || memory.photo}
                       alt={memory.title}
-                      style={{
-                        width: "100%",
-                        marginTop: "8px",
-                        borderRadius: "8px"
-                      }}
+                      
                     />
                   )}
 
@@ -1597,32 +1337,16 @@ function App() {
                   <p>📅 {memory.date}</p>
                   <p>🏷️ {tags.find(tag => tag.id === memory.tag_id)?.name || "Untagged"}</p>
 
-                  <div style={{ display: "flex", gap: "8px", marginTop: "8px", flexWrap: "wrap" }}>
-                    <button
+                  <div className="mm-style-167" >
+                    <button className="mm-style-168"
                       onClick={() => setEditingMemory(memory)}
-                      style={{
-                        flex: 1,
-                        background: "#8054D6",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "8px",
-                        padding: "8px",
-                        cursor: "pointer"
-                      }}
+                      
                     >
                       ✏️ Edit
                     </button>
-                    <button
+                    <button className="mm-style-169"
                       onClick={() => deleteMemory(memory.id)}
-                      style={{
-                        flex: 1,
-                        background: "#D9534F",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "8px",
-                        padding: "8px",
-                        cursor: "pointer"
-                      }}
+                      
                     >
                       🗑️ Delete
                     </button>
@@ -1647,95 +1371,41 @@ function App() {
         </MapContainer>
 
         {/* TOP BAR */}
-        <div style={{
-          position: "absolute",
-          top: "15px",
-          left: "15px",
-          right: "15px",
-          zIndex: 1000,
-          display: "flex",
-          justifyContent: "space-between",
-          pointerEvents: "none"
-        }}>
+        <div className="mm-style-170" >
 
-          <button
+          <button className="mm-style-171"
             onClick={() => {
               cancelAdding();
               setCurrentPage("home");
             }}
-            style={{
-              pointerEvents: "auto",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-              background: "#FFFEFA",
-              color: "#28233A",
-              border: "1px solid #E9E2D8",
-              borderRadius: "14px",
-              padding: "14px 20px",
-              minHeight: "54px",
-              fontSize: "15px",
-              fontWeight: "700",
-              lineHeight: 1,
-              cursor: "pointer",
-              boxShadow: "0 3px 12px rgba(40, 35, 58, 0.14)"
-            }}
+            
           >
             ← Back
           </button>
 
-          <div style={{ display: "flex", gap: "10px" }}>
-            <button onClick={() => setCurrentPage("people")} style={{ pointerEvents: "auto", background: "#E9F7F3", border: "none", borderRadius: "14px", padding: "14px 20px", color: "#23866D", fontWeight: "bold", cursor: "pointer", boxShadow: "0 3px 12px #0002" }}>👥 People</button>
-            <button onClick={() => setCurrentPage("tags")} style={{ pointerEvents: "auto", background: "#F0E8FF", border: "none", borderRadius: "14px", padding: "14px 20px", color: "#8054D6", fontWeight: "bold", cursor: "pointer", boxShadow: "0 3px 12px #0002" }}>🏷️ Tags</button>
-            <button
+          <div className="mm-style-172" >
+            <button className="mm-style-173" onClick={() => setCurrentPage("people")} >👥 People</button>
+            <button className="mm-style-174" onClick={() => setCurrentPage("tags")} >🏷️ Tags</button>
+            <button className="mm-style-175"
               onClick={() => setCurrentPage("favorites")}
-              style={{ pointerEvents: "auto", background: "#FFF0F3", border: "none", borderRadius: "14px", padding: "14px 20px", color: "#D6336C", fontWeight: "bold", cursor: "pointer", boxShadow: "0 3px 12px #0002" }}
+              
             >
               ❤️ Favorites
             </button>
-            <button
+            <button className="mm-style-176"
               onClick={() => setCurrentPage("timeline")}
-              style={{
-                pointerEvents: "auto",
-                background: "white",
-                border: "none",
-                borderRadius: "14px",
-                padding: "14px 20px",
-                color: "#8054D6",
-                fontWeight: "bold",
-                cursor: "pointer",
-                boxShadow: "0 3px 12px #0002"
-              }}
+              
             >
               🕰️ Timeline
             </button>
 
-            <div style={{
-              pointerEvents: "auto",
-              background: "white",
-              padding: "14px 22px",
-              borderRadius: "14px",
-              color: "#8054D6",
-              fontWeight: "bold",
-              boxShadow: "0 3px 12px #0002"
-            }}>
+            <div className="mm-style-177" >
               📍 Memory Map
             </div>
 
-            <button
-              onClick={logout}
-              style={{
-                pointerEvents: "auto",
-                background: "white",
-                border: "none",
-                borderRadius: "14px",
-                padding: "14px 20px",
-                fontWeight: "bold",
-                color: "#D9534F",
-                cursor: "pointer",
-                boxShadow: "0 3px 12px #0002"
-              }}
+            <button className="mm-style-178"
+              onClick={logoutUser}
+              
             >
               Log out
             </button>
@@ -1744,82 +1414,43 @@ function App() {
         </div>
 
         {/* SIDE ADD MEMORY BUTTON */}
-        <button
+        <button className="mm-style-179"
           onClick={() => {
             setSelectedLocation(null);
             setShowMemoryForm(false);
             setAddMode(!addMode);
           }}
-          style={{
-            position: "absolute",
-            right: "22px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            zIndex: 1500,
-            background: addMode ? "#F28C72" : "#8054D6",
-            color: "white",
-            border: "none",
-            borderRadius: "18px",
-            padding: "17px 20px",
-            fontSize: "15px",
-            fontWeight: "bold",
-            cursor: "pointer",
-            boxShadow: "0 4px 15px #0003"
-          }}
+          style={{ "--add-mode-color": addMode ? "#F28C72" : "#8054D6" }}
         >
           {addMode ? "✕ Cancel" : "＋ Add Memory"}
         </button>
 
         {/* BOTTOM INSTRUCTIONS */}
-        <div style={{
-          position: "absolute",
-          bottom: "20px",
-          left: "50%",
-          transform: "translateX(-50%)",
-          zIndex: 1000,
-          background: "white",
-          padding: "15px 22px",
-          borderRadius: "16px",
-          width: "min(340px, 85vw)",
-          textAlign: "center",
-          boxShadow: "0 3px 15px #0002"
-        }}>
+        <div className="mm-style-180" >
 
           {addMode ? (
             <>
               <strong>📍 Choose a memory location</strong>
-              <p style={{
-                fontSize: "13px",
-                color: "#777",
-                marginBottom: 0
-              }}>
+              <p className="mm-style-181" >
                 Click anywhere on the map to continue.
               </p>
             </>
           ) : (
             <>
               <strong>Explore your memories 🌍</strong>
-              <p style={{
-                fontSize: "13px",
-                color: "#777",
-                marginBottom: 0
-              }}>
+              <p className="mm-style-182" >
                 Browse freely. Click Add Memory to save a moment, or open a marker to edit or delete it.
               </p>
             </>
           )}
 
           {loadError && (
-            <p style={{ fontSize: "12px", color: "#D9534F", marginBottom: 0 }}>
+            <p className="mm-style-183" >
               {loadError}
             </p>
           )}
 
-          <p style={{
-            fontSize: "12px",
-            color: "#888",
-            marginBottom: 0
-          }}>
+          <p className="mm-style-184" >
             {memories.length} memories saved
           </p>
 
@@ -1829,7 +1460,7 @@ function App() {
         {showMemoryForm && selectedLocation && (
           <MemoryForm
             location={selectedLocation}
-            onSave={saveMemory}
+            onSave={createOrUpdateMemory}
             onClose={cancelAdding}
             tags={tags}
             people={people}
@@ -1842,7 +1473,7 @@ function App() {
             key={editingMemory.id}
             location={editingMemory.location}
             existing={editingMemory}
-            onSave={saveMemory}
+            onSave={createOrUpdateMemory}
             onClose={cancelAdding}
             tags={tags}
             people={people}
@@ -1855,104 +1486,63 @@ function App() {
 
   // HOMEPAGE
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "#FFF8F0",
-      fontFamily: "Arial, sans-serif",
-      color: "#30264A"
-    }}>
+    <div className="mm-style-185" >
 
-      <nav style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "20px 7%",
-        background: "white",
-        flexWrap: "wrap",
-        gap: "15px"
-      }}>
+      <nav className="mm-style-186" >
 
-        <h2 style={{ color: "#8054D6" }}>
+        <h2 className="mm-style-187" >
           📍 Memory Map
         </h2>
 
         <div>
-          <span style={{ marginRight: "20px" }}>Home</span>
-          <button
+          <span className="mm-style-188" >Home</span>
+          <button className="mm-style-189"
             onClick={() => setCurrentPage("timeline")}
-            style={{
-              background: "transparent", border: "none", color: "#8054D6",
-              fontWeight: "bold", cursor: "pointer", fontSize: "14px",
-              marginRight: "20px"
-            }}
+            
           >
             Timeline
           </button>
-          <button onClick={() => setCurrentPage("people")} style={{ background: "transparent", border: "none", color: "#23866D", fontWeight: "bold", cursor: "pointer", fontSize: "14px", marginRight: "20px" }}>People</button>
-          <button onClick={() => setCurrentPage("tags")} style={{ background: "transparent", border: "none", color: "#8054D6", fontWeight: "bold", cursor: "pointer", fontSize: "14px", marginRight: "20px" }}>Tags</button>
-          <button
+          <button className="mm-style-190" onClick={() => setCurrentPage("people")} >People</button>
+          <button className="mm-style-191" onClick={() => setCurrentPage("tags")} >Tags</button>
+          <button className="mm-style-192"
             onClick={() => setCurrentPage("gallery")}
-            style={{ background: "transparent", border: "none", color: "#8054D6", fontWeight: "bold", cursor: "pointer", fontSize: "14px", marginRight: "20px" }}
+            
           >
             Gallery
           </button>
-          <button onClick={() => setCurrentPage("favorites")} style={{ background: "transparent", border: "none", color: "#D6336C", fontWeight: "bold", cursor: "pointer", fontSize: "14px", marginRight: "20px" }}>Favorites</button>
+          <button className="mm-style-193" onClick={() => setCurrentPage("favorites")} >Favorites</button>
           <span>About</span>
         </div>
 
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+        <div className="mm-style-194" >
           {session && (
-            <button
-              onClick={logout}
-              style={{
-                background: "white",
-                color: "#D9534F",
-                border: "1px solid #D9534F",
-                padding: "12px 18px",
-                borderRadius: "25px",
-                cursor: "pointer",
-                fontWeight: "bold"
-              }}
+            <button className="mm-style-195"
+              onClick={logoutUser}
+              
             >
               Log out
             </button>
           )}
 
-          <button
+          <button className="mm-style-196"
             onClick={() => setCurrentPage("timeline")}
-            style={{
-              background: "#F0E8FF",
-              color: "#8054D6",
-              border: "none",
-              padding: "13px 18px",
-              borderRadius: "25px",
-              cursor: "pointer",
-              fontWeight: "bold"
-            }}
+            
           >
             🕰️ Timeline
           </button>
 
-          <button
+          <button className="mm-style-197"
             onClick={() => setCurrentPage("gallery")}
-            style={{ background: "#FFF0E9", color: "#D8795F", border: "none", padding: "13px 18px", borderRadius: "25px", cursor: "pointer", fontWeight: "bold" }}
+            
           >
             📸 Gallery
           </button>
 
-          <button onClick={() => setCurrentPage("favorites")} style={{ background: "#FFF0F3", color: "#D6336C", border: "none", padding: "13px 18px", borderRadius: "25px", cursor: "pointer", fontWeight: "bold" }}>❤️ Favorites</button>
+          <button className="mm-style-198" onClick={() => setCurrentPage("favorites")} >❤️ Favorites</button>
 
-          <button
+          <button className="mm-style-199"
             onClick={() => setCurrentPage("map")}
-            style={{
-              background: "#8054D6",
-              color: "white",
-              border: "none",
-              padding: "13px 22px",
-              borderRadius: "25px",
-              cursor: "pointer",
-              fontWeight: "bold"
-            }}
+            
           >
             🗺️ Open Memory Map
           </button>
@@ -1960,62 +1550,36 @@ function App() {
 
       </nav>
 
-      <section style={{
-        textAlign: "center",
-        padding: "90px 20px"
-      }}>
+      <section className="mm-style-200" >
 
-        <h1 style={{ fontSize: "48px" }}>
+        <h1 className="mm-style-201" >
           Every Place Has a{" "}
-          <span style={{ color: "#8054D6" }}>
+          <span className="mm-style-202" >
             Story.
           </span>
         </h1>
 
-        <p style={{
-          fontSize: "18px",
-          color: "#756B83"
-        }}>
+        <p className="mm-style-203" >
           Your memories deserve a place on the map.
         </p>
 
-        <button
+        <button className="mm-style-204"
           onClick={() => setCurrentPage("map")}
-          style={{
-            background: "#F28C72",
-            color: "white",
-            border: "none",
-            padding: "16px 28px",
-            borderRadius: "25px",
-            fontSize: "16px",
-            marginTop: "20px",
-            cursor: "pointer"
-          }}
+          
         >
           Explore My Memories →
         </button>
 
       </section>
 
-      <section style={{
-        display: "flex",
-        justifyContent: "center",
-        gap: "25px",
-        flexWrap: "wrap",
-        padding: "20px"
-      }}>
+      <section className="mm-style-205" >
 
         {[
           ["EXPLORE"],
           ["CAPTURE"],
           ["RELIVE"]
         ].map((item, index) => (
-          <div key={index} style={{
-            background: ["#e3f11e", "#3ec71c", "#cc4848"][index],
-            padding: "30px",
-            borderRadius: "20px",
-            width: "230px"
-          }}>
+          <div className="mm-style-206" key={index} style={{ "--feature-card-color": ["#e3f11e", "#3ec71c", "#cc4848"][index] }}>
             <h2>{item[0]}</h2>
             <h3>{item[1]}</h3>
             <p>{item[2]}</p>
