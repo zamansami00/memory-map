@@ -1,0 +1,530 @@
+      if (error) {
+        setLoadError("Could not load memories: " + error.message);
+        return;
+      }
+
+      setMemories(data.map(rowToMemory));
+    }
+
+    loadMemories();
+  }, [userId]);
+
+  function cancelAdding() {
+    setShowMemoryForm(false);
+    setSelectedLocation(null);
+    setEditingMemory(null);
+    setAddMode(false);
+  }
+
+  // SAVE (ADD OR EDIT). Returns an error message, or null on success.
+  async function saveMemory(memory, photoFile) {
+    let photoUrl = memory.photo;
+
+    if (photoFile) {
+      const extension = photoFile.name.split(".").pop();
+      const path = `${userId}/${Date.now()}.${extension}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("memory-photos")
+        .upload(path, photoFile);
+
+      if (uploadError) return "Photo upload failed: " + uploadError.message;
+
+      photoUrl = supabase.storage
+        .from("memory-photos")
+        .getPublicUrl(path).data.publicUrl;
+    }
+
+    const row = {
+      title: memory.title,
+      description: memory.description,
+      date: memory.date,
+      category: memory.category,
+      photo_url: photoUrl || null,
+      lat: memory.location.lat,
+      lng: memory.location.lng
+    };
+
+    if (memory.id) {
+      // EDIT
+      const { data, error } = await supabase
+        .from("memories")
+        .update(row)
+        .eq("id", memory.id)
+        .select()
+        .single();
+
+      if (error) return "Could not update memory: " + error.message;
+
+      setMemories(previous =>
+        previous.map(m => (m.id === memory.id ? rowToMemory(data) : m))
+      );
+    } else {
+      // ADD
+      const { data, error } = await supabase
+        .from("memories")
+        .insert(row)
+        .select()
+        .single();
+
+      if (error) return "Could not save memory: " + error.message;
+
+      setMemories(previous => [...previous, rowToMemory(data)]);
+    }
+
+    cancelAdding();
+    return null;
+  }
+
+  async function deleteMemory(id) {
+    if (!window.confirm("Delete this memory? This can't be undone.")) return;
+
+    const { error } = await supabase.from("memories").delete().eq("id", id);
+
+    if (error) {
+      alert("Could not delete memory: " + error.message);
+      return;
+    }
+
+    setMemories(previous => previous.filter(m => m.id !== id));
+  }
+
+  async function logout() {
+    await supabase.auth.signOut();
+    cancelAdding();
+    setCurrentPage("home");
+  }
+
+  function selectMemoryLocation(location) {
+    setSelectedLocation(location);
+    setShowMemoryForm(true);
+  }
+
+  // WAIT FOR LOGIN CHECK
+  if (authLoading) {
+    return (
+      <div style={{ padding: "40px", fontFamily: "Arial, sans-serif" }}>
+        Loading...
+      </div>
+    );
+  }
+
+  // MAP REQUIRES LOGIN
+  if (currentPage === "map" && !session) {
+    return <AuthPage onBack={() => setCurrentPage("home")} />;
+  }
+
+  // FULL SCREEN MAP
+  if (currentPage === "map") {
+    return (
+      <div style={{
+        position: "fixed",
+        inset: 0,
+        width: "100%",
+        height: "100vh"
+      }}>
+
+        <MapContainer
+          center={[30.3753, 69.3451]}
+          zoom={5}
+          style={{ height: "100%", width: "100%" }}
+        >
+
+          <EnglishMapLayer />
+
+          <PlaceSearch />
+
+          <MapClickHandler
+            addMode={addMode}
+            onLocationSelect={selectMemoryLocation}
+          />
+
+          {memories.map(memory => (
+            <Marker
+              key={memory.id}
+              position={[
+                memory.location.lat,
+                memory.location.lng
+              ]}
+              icon={cameraIcon}
+            >
+              <Popup>
+                <div style={{ minWidth: "160px" }}>
+                  <strong>{memory.title}</strong>
+
+                  {memory.photo && (
+                    <img
+                      src={memory.photo}
+                      alt={memory.title}
+                      style={{
+                        width: "100%",
+                        marginTop: "8px",
+                        borderRadius: "8px"
+                      }}
+                    />
+                  )}
+
+                  <p>{memory.description}</p>
+                  <p>📅 {memory.date}</p>
+                  <p>🏷️ {memory.category}</p>
+
+                  <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
+                    <button
+                      onClick={() => setEditingMemory(memory)}
+                      style={{
+                        flex: 1,
+                        background: "#8054D6",
+                        color: "white",
+                        border: "none",
+                        borderRadius: "8px",
+                        padding: "8px",
+                        cursor: "pointer"
+                      }}
+                    >
+                      ✏️ Edit
+                    </button>
+                    <button
+                      onClick={() => deleteMemory(memory.id)}
+                      style={{
+                        flex: 1,
+                        background: "#D9534F",
+                        color: "white",
+                        border: "none",
+                        borderRadius: "8px",
+                        padding: "8px",
+                        cursor: "pointer"
+                      }}
+                    >
+                      🗑️ Delete
+                    </button>
+                  </div>
+                </div>
+              </Popup>
+            </Marker>
+          ))}
+
+          {selectedLocation && showMemoryForm && (
+            <Marker
+              position={[
+                selectedLocation.lat,
+                selectedLocation.lng
+              ]}
+              icon={cameraIcon}
+            >
+              <Popup>New memory location</Popup>
+            </Marker>
+          )}
+
+        </MapContainer>
+
+        {/* TOP BAR */}
+        <div style={{
+          position: "absolute",
+          top: "15px",
+          left: "15px",
+          right: "15px",
+          zIndex: 1000,
+          display: "flex",
+          justifyContent: "space-between",
+          pointerEvents: "none"
+        }}>
+
+          <button
+            onClick={() => {
+              cancelAdding();
+              setCurrentPage("home");
+            }}
+            style={{
+              pointerEvents: "auto",
+              background: "white",
+              border: "none",
+              borderRadius: "14px",
+              padding: "14px 20px",
+              fontWeight: "bold",
+              cursor: "pointer",
+              boxShadow: "0 3px 12px #0002"
+            }}
+          >
+            ← Back
+          </button>
+
+          <div style={{ display: "flex", gap: "10px" }}>
+            <div style={{
+              pointerEvents: "auto",
+              background: "white",
+              padding: "14px 22px",
+              borderRadius: "14px",
+              color: "#8054D6",
+              fontWeight: "bold",
+              boxShadow: "0 3px 12px #0002"
+            }}>
+              📍 Memory Map
+            </div>
+
+            <button
+              onClick={logout}
+              style={{
+                pointerEvents: "auto",
+                background: "white",
+                border: "none",
+                borderRadius: "14px",
+                padding: "14px 20px",
+                fontWeight: "bold",
+                color: "#D9534F",
+                cursor: "pointer",
+                boxShadow: "0 3px 12px #0002"
+              }}
+            >
+              Log out
+            </button>
+          </div>
+
+        </div>
+
+        {/* SIDE ADD MEMORY BUTTON */}
+        <button
+          onClick={() => {
+            setSelectedLocation(null);
+            setShowMemoryForm(false);
+            setAddMode(!addMode);
+          }}
+          style={{
+            position: "absolute",
+            right: "22px",
+            top: "50%",
+            transform: "translateY(-50%)",
+            zIndex: 1500,
+            background: addMode ? "#F28C72" : "#8054D6",
+            color: "white",
+            border: "none",
+            borderRadius: "18px",
+            padding: "17px 20px",
+            fontSize: "15px",
+            fontWeight: "bold",
+            cursor: "pointer",
+            boxShadow: "0 4px 15px #0003"
+          }}
+        >
+          {addMode ? "✕ Cancel" : "＋ Add Memory"}
+        </button>
+
+        {/* BOTTOM INSTRUCTIONS */}
+        <div style={{
+          position: "absolute",
+          bottom: "20px",
+          left: "50%",
+          transform: "translateX(-50%)",
+          zIndex: 1000,
+          background: "white",
+          padding: "15px 22px",
+          borderRadius: "16px",
+          width: "min(340px, 85vw)",
+          textAlign: "center",
+          boxShadow: "0 3px 15px #0002"
+        }}>
+
+          {addMode ? (
+            <>
+              <strong>📍 Choose a memory location</strong>
+              <p style={{
+                fontSize: "13px",
+                color: "#777",
+                marginBottom: 0
+              }}>
+                Click anywhere on the map to continue.
+              </p>
+            </>
+          ) : (
+            <>
+              <strong>Explore your memories 🌍</strong>
+              <p style={{
+                fontSize: "13px",
+                color: "#777",
+                marginBottom: 0
+              }}>
+                Browse freely. Click Add Memory to save a moment, or open a marker to edit or delete it.
+              </p>
+            </>
+          )}
+
+          {loadError && (
+            <p style={{ fontSize: "12px", color: "#D9534F", marginBottom: 0 }}>
+              {loadError}
+            </p>
+          )}
+
+          <p style={{
+            fontSize: "12px",
+            color: "#888",
+            marginBottom: 0
+          }}>
+            {memories.length} memories saved
+          </p>
+
+        </div>
+
+        {/* ADD MEMORY FORM */}
+        {showMemoryForm && selectedLocation && (
+          <MemoryForm
+            location={selectedLocation}
+            onSave={saveMemory}
+            onClose={cancelAdding}
+          />
+        )}
+
+        {/* EDIT MEMORY FORM */}
+        {editingMemory && (
+          <MemoryForm
+            key={editingMemory.id}
+            location={editingMemory.location}
+            existing={editingMemory}
+            onSave={saveMemory}
+            onClose={cancelAdding}
+          />
+        )}
+
+      </div>
+    );
+  }
+
+  // HOMEPAGE
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#FFF8F0",
+      fontFamily: "Arial, sans-serif",
+      color: "#30264A"
+    }}>
+
+      <nav style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        padding: "20px 7%",
+        background: "white",
+        flexWrap: "wrap",
+        gap: "15px"
+      }}>
+
+        <h2 style={{ color: "#8054D6" }}>
+          📍 Memory Map
+        </h2>
+
+        <div>
+          <span style={{ marginRight: "20px" }}>Home</span>
+          <span>About</span>
+        </div>
+
+        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          {session && (
+            <button
+              onClick={logout}
+              style={{
+                background: "white",
+                color: "#D9534F",
+                border: "1px solid #D9534F",
+                padding: "12px 18px",
+                borderRadius: "25px",
+                cursor: "pointer",
+                fontWeight: "bold"
+              }}
+            >
+              Log out
+            </button>
+          )}
+
+          <button
+            onClick={() => setCurrentPage("map")}
+            style={{
+              background: "#8054D6",
+              color: "white",
+              border: "none",
+              padding: "13px 22px",
+              borderRadius: "25px",
+              cursor: "pointer",
+              fontWeight: "bold"
+            }}
+          >
+            🗺️ Open Memory Map
+          </button>
+        </div>
+
+      </nav>
+
+      <section style={{
+        textAlign: "center",
+        padding: "90px 20px"
+      }}>
+
+        <h1 style={{ fontSize: "48px" }}>
+          Every Place Has a{" "}
+          <span style={{ color: "#8054D6" }}>
+            Story.
+          </span>
+        </h1>
+
+        <p style={{
+          fontSize: "18px",
+          color: "#756B83"
+        }}>
+          Your memories deserve a place on the map.
+        </p>
+
+        <button
+          onClick={() => setCurrentPage("map")}
+          style={{
+            background: "#F28C72",
+            color: "white",
+            border: "none",
+            padding: "16px 28px",
+            borderRadius: "25px",
+            fontSize: "16px",
+            marginTop: "20px",
+            cursor: "pointer"
+          }}
+        >
+          Explore My Memories →
+        </button>
+
+      </section>
+
+      <section style={{
+        display: "flex",
+        justifyContent: "center",
+        gap: "25px",
+        flexWrap: "wrap",
+        padding: "20px"
+      }}>
+
+        {[
+          ["🗺️", "Memory Map", "Explore memories through places."],
+          ["📸", "Photo Memories", "Keep your favorite pictures."],
+          ["📅", "Memory Timeline", "Revisit your special days."]
+        ].map((item, index) => (
+          <div key={index} style={{
+            background: ["#E9DDFB", "#FCE1D8", "#DDF1E5"][index],
+            padding: "30px",
+            borderRadius: "20px",
+            width: "230px"
+          }}>
+            <h2>{item[0]}</h2>
+            <h3>{item[1]}</h3>
+            <p>{item[2]}</p>
+          </div>
+        ))}
+
+      </section>
+
+      <footer style={{
+        textAlign: "center",
+        padding: "30px",
+        color: "#756B83"
+      }}>
+        Made with ❤️ for your beautiful memories.
+      </footer>
+
+    </div>
+  );
+}
+
+export default App;
