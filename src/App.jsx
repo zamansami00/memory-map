@@ -418,11 +418,27 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
     e.target.value = "";
   }
 
+  /**
+   * METHOD SPECIFICATION — submitMemoryForm
+   * Preconditions: the form event exists; a non-empty title and a selected
+   * location with finite latitude/longitude are required before saving.
+   * Postconditions: on success, onSave completes and closes the form; on
+   * failure, the error is shown and the form remains available for correction.
+   * Invariant: a submitted memory always has a trimmed, non-empty title and
+   * valid coordinates; the form never submits while a save is already running.
+   */
   async function submitMemoryForm(e) {
     e.preventDefault();
 
+    if (saving) return;
+
     if (!title.trim()) {
       setError("Please enter a memory title.");
+      return;
+    }
+
+    if (!location || !Number.isFinite(Number(location.lat)) || !Number.isFinite(Number(location.lng))) {
+      setError("Please select a valid location on the map.");
       return;
     }
 
@@ -1014,8 +1030,26 @@ function App() {
     setAddMode(false);
   }
 
-  // SAVE (ADD OR EDIT). Returns an error message, or null on success.
+  /**
+   * METHOD SPECIFICATION — createOrUpdateMemory
+   * Preconditions: memory is an object with a non-empty title, date, category,
+   * and a location containing finite lat/lng values; an existing id means
+   * update, while a missing id means create. photoFiles must be an array.
+   * Postconditions: returns null only after the database record and related
+   * data are saved and a created/updated event is published; otherwise it
+   * returns an explanatory error string and does not publish success.
+   * Invariant: the database id is never changed by an update, and every
+   * successfully published app memory has the normalized app data shape.
+   */
   async function createOrUpdateMemory(memory, photoFiles = []) {
+    if (!memory || typeof memory !== "object") return "Invalid memory data.";
+    if (!memory.title?.trim()) return "Please enter a memory title.";
+    if (!memory.date || !memory.category) return "Please provide a date and category.";
+    if (!memory.location || !Number.isFinite(Number(memory.location.lat)) || !Number.isFinite(Number(memory.location.lng))) {
+      return "Please select a valid location on the map.";
+    }
+    if (!Array.isArray(photoFiles)) return "Invalid photo selection.";
+
     const row = {
       title: memory.title,
       description: memory.description,
@@ -1170,7 +1204,21 @@ function App() {
     }));
   }
 
+  /**
+   * METHOD SPECIFICATION — deleteMemory
+   * Preconditions: id must identify an existing memory owned by the signed-in
+   * user; the user must confirm the deletion.
+   * Postconditions: after a successful database deletion, a deleted event is
+   * published so the UI removes that memory; on database failure, the UI is
+   * left unchanged and an error is shown.
+   * Invariant: the UI never announces/removes a memory before Supabase confirms
+   * the deletion, and unrelated memories remain untouched.
+   */
   async function deleteMemory(id) {
+    if (id === null || id === undefined || id === "") {
+      alert("Cannot delete a memory without a valid ID.");
+      return;
+    }
     if (!window.confirm("Delete this memory? This can't be undone.")) return;
 
     const { error } = await supabase.from("memories").delete().eq("id", id);
