@@ -1,5 +1,7 @@
 import "./App.css";
 import { useState, useEffect } from "react";
+import { filterMemoriesByTag, buildMemoryReport } from "./utils/memoryCollections";
+import { runMemoryWrite } from "./utils/taskQueue";
 
 import {
   MapContainer,
@@ -1045,7 +1047,7 @@ function App() {
    * Invariant: the database id is never changed by an update, and every
    * successfully published app memory has the normalized app data shape.
    */
-  async function createOrUpdateMemory(memory, photoFiles = []) {
+  async function performCreateOrUpdateMemory(memory, photoFiles = []) {
     try {
     if (!memory || typeof memory !== "object") throw new InvalidMemoryException("Invalid memory data.");
     if (!memory.title?.trim()) throw new InvalidMemoryException("Please enter a memory title.");
@@ -1189,6 +1191,11 @@ function App() {
     }
   }
 
+  // Serialize writes so two rapid save/delete actions cannot interleave database updates.
+  function createOrUpdateMemory(memory, photoFiles = []) {
+    return runMemoryWrite(() => performCreateOrUpdateMemory(memory, photoFiles));
+  }
+
   async function toggleFavorite(memory, photo) {
     if (!photo?.id) {
       alert("This older photo does not have an individual photo record yet. Please edit and save this memory once, then try again.");
@@ -1229,7 +1236,7 @@ function App() {
    * Invariant: the UI never announces/removes a memory before Supabase confirms
    * the deletion, and unrelated memories remain untouched.
    */
-  async function deleteMemory(id) {
+  async function performDeleteMemory(id) {
     try {
       if (id === null || id === undefined || id === "") {
         throw new MemoryNotFoundException("Cannot delete a memory without a valid ID.");
@@ -1253,6 +1260,29 @@ function App() {
         alert("Could not delete memory: " + (error?.message || "Unknown error."));
       }
     }
+  }
+
+  function deleteMemory(id) {
+    return runMemoryWrite(() => performDeleteMemory(id));
+  }
+
+  function exportMemoriesAsJson() {
+    const report = buildMemoryReport(memories);
+    const backup = {
+      format: "memory-map-backup",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      memories,
+      report
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `memory-map-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    logInfo("Memory backup exported as JSON.");
   }
 
   async function logoutUser() {
@@ -1397,11 +1427,11 @@ function App() {
               </div>
             ))}
             <div className="mm-style-164" >
-              Showing {memories.filter(memory => selectedTagFilter === "all" || (selectedTagFilter === "untagged" ? !memory.tag_id : memory.tag_id === selectedTagFilter)).length} memories
+              Showing {filterMemoriesByTag(memories, selectedTagFilter).length} memories
             </div>
           </div>
 
-          {memories.filter(memory => selectedTagFilter === "all" || (selectedTagFilter === "untagged" ? !memory.tag_id : memory.tag_id === selectedTagFilter)).map(memory => (
+          {filterMemoriesByTag(memories, selectedTagFilter).map(memory => (
             <Marker
               key={memory.id}
               position={[
@@ -1491,6 +1521,9 @@ function App() {
             <div className="mm-style-177" >
               📍 Memory Map
             </div>
+            <button className="mm-style-176" onClick={exportMemoriesAsJson} title="Download a JSON backup">
+              ⬇️ Export JSON
+            </button>
 
             <button className="mm-style-178"
               onClick={logoutUser}
@@ -1540,7 +1573,7 @@ function App() {
           )}
 
           <p className="mm-style-184" >
-            {memories.length} memories saved
+            {memories.length} memories saved · {buildMemoryReport(memories).uniqueCategories} categories
           </p>
 
         </div>
