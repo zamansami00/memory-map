@@ -23,6 +23,7 @@ import { supabase } from "./supabaseClient";
 import { rowToMemory } from "./adapters/memoryAdapter";
 import { InvalidMemoryException, MemoryNotFoundException } from "./errors/MemoryExceptions";
 import { subscribeToMemoryChanges, publishMemoryChange } from "./observers/memoryObserver";
+import { logInfo, logWarning, logSevere } from "./utils/logger";
 
 // CAMERA MARKER
 function makeCameraIcon(color = "#8054D6") {
@@ -434,11 +435,13 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
     if (saving) return;
 
     if (!title.trim()) {
+      logWarning("Memory form submission blocked: title is empty.");
       setError("Please enter a memory title.");
       return;
     }
 
     if (!location || !Number.isFinite(Number(location.lat)) || !Number.isFinite(Number(location.lng))) {
+      logWarning("Memory form submission blocked: location is invalid.");
       setError("Please select a valid location on the map.");
       return;
     }
@@ -1067,13 +1070,13 @@ function App() {
     if (memory.id) {
       const { data, error } = await supabase.from("memories")
         .update(row).eq("id", memory.id).select().single();
-      if (error) return "Could not update memory: " + error.message;
+      if (error) { logSevere("Could not update memory in Supabase.", error); return "Could not update memory: " + error.message; }
       if (!data) throw new MemoryNotFoundException("The memory you are trying to update could not be found.");
       savedMemory = data;
     } else {
       const { data, error } = await supabase.from("memories")
         .insert(row).select().single();
-      if (error) return "Could not save memory: " + error.message;
+      if (error) { logSevere("Could not save memory in Supabase.", error); return "Could not save memory: " + error.message; }
       savedMemory = data;
     }
 
@@ -1089,21 +1092,21 @@ function App() {
         if (personError) {
           if (personError.code === "23505") {
             const { data: existingPerson, error: lookupError } = await supabase.from("people").select("*").eq("user_id", userId).ilike("name", cleanName).single();
-            if (lookupError) return "Could not find existing person: " + lookupError.message;
+            if (lookupError) { logSevere("Could not find an existing person in Supabase.", lookupError); return "Could not find existing person: " + lookupError.message; }
             person = existingPerson;
-          } else return "Could not save person: " + personError.message;
+          } else { logSevere("Could not save person in Supabase.", personError); return "Could not save person: " + personError.message; }
         } else person = newPerson;
       }
       if (!personIds.includes(person.id)) personIds.push(person.id);
     }
     const { error: unlinkError } = await supabase.from("memory_people").delete().eq("memory_id", savedMemory.id);
-    if (unlinkError) return "Could not update people for this memory: " + unlinkError.message;
+    if (unlinkError) { logSevere("Could not update memory-person links.", unlinkError); return "Could not update people for this memory: " + unlinkError.message; }
     if (personIds.length) {
       const { error: linkError } = await supabase.from("memory_people").insert(personIds.map(person_id => ({ memory_id: savedMemory.id, person_id })));
-      if (linkError) return "Could not link people to memory: " + linkError.message;
+      if (linkError) { logSevere("Could not link people to memory.", linkError); return "Could not link people to memory: " + linkError.message; }
     }
     const { data: refreshedPeople, error: refreshedPeopleError } = await supabase.from("people").select("*").order("name");
-    if (refreshedPeopleError) return "Memory saved, but people could not be refreshed: " + refreshedPeopleError.message;
+    if (refreshedPeopleError) { logSevere("Memory saved, but people could not be refreshed.", refreshedPeopleError); return "Memory saved, but people could not be refreshed: " + refreshedPeopleError.message; }
     setPeople(refreshedPeople || []);
 
     // Preserve a legacy single photo in the new table before appending photos.
@@ -1111,7 +1114,7 @@ function App() {
       const { data: oldRows, error } = await supabase
         .from("memory_photos").select("id")
         .eq("memory_id", savedMemory.id).limit(1);
-      if (error) return "Could not check existing photos: " + error.message;
+      if (error) { logSevere("Could not check existing memory photos.", error); return "Could not check existing photos: " + error.message; }
 
       if (!oldRows?.length) {
         const { error: insertError } = await supabase.from("memory_photos").insert({
@@ -1120,7 +1123,7 @@ function App() {
           storage_path: null,
           sort_order: 0
         });
-        if (insertError) return "Could not preserve the original photo: " + insertError.message;
+        if (insertError) { logSevere("Could not preserve the original memory photo.", insertError); return "Could not preserve the original photo: " + insertError.message; }
       }
     }
 
@@ -1131,7 +1134,7 @@ function App() {
 
       const { error: uploadError } = await supabase.storage
         .from("memory-photos").upload(path, file);
-      if (uploadError) return "Photo upload failed: " + uploadError.message;
+      if (uploadError) { logSevere("Memory photo upload failed.", uploadError); return "Photo upload failed: " + uploadError.message; }
 
       const url = supabase.storage.from("memory-photos").getPublicUrl(path).data.publicUrl;
       photoRowsToInsert.push({
@@ -1144,13 +1147,13 @@ function App() {
 
     if (photoRowsToInsert.length) {
       const { error } = await supabase.from("memory_photos").insert(photoRowsToInsert);
-      if (error) return "Photos uploaded, but their records could not be saved: " + error.message;
+      if (error) { logSevere("Photo files uploaded, but photo records could not be saved.", error); return "Photos uploaded, but their records could not be saved: " + error.message; }
 
       if (!savedMemory.photo_url) {
         const { error: updateError } = await supabase.from("memories")
           .update({ photo_url: photoRowsToInsert[0].photo_url })
           .eq("id", savedMemory.id);
-        if (updateError) return "Photos saved, but the main photo could not be updated: " + updateError.message;
+        if (updateError) { logSevere("Photos saved, but the main memory photo could not be updated.", updateError); return "Photos saved, but the main photo could not be updated: " + updateError.message; }
         savedMemory.photo_url = photoRowsToInsert[0].photo_url;
       }
     }
@@ -1159,7 +1162,7 @@ function App() {
       .from("memory_photos").select("*").eq("memory_id", savedMemory.id)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
-    if (photoLoadError) return "Memory saved, but photos could not be reloaded: " + photoLoadError.message;
+    if (photoLoadError) { logSevere("Memory saved, but its photos could not be reloaded.", photoLoadError); return "Memory saved, but photos could not be reloaded: " + photoLoadError.message; }
 
     const appMemory = {
       ...rowToMemory(savedMemory),
@@ -1173,13 +1176,15 @@ function App() {
       memory: appMemory
     });
 
+    logInfo(memory.id ? "Memory updated successfully." : "Memory created successfully.");
     cancelAdding();
     return null;
     } catch (error) {
       if (error instanceof InvalidMemoryException || error instanceof MemoryNotFoundException) {
+        logWarning("Memory save rejected: " + error.message);
         return error.message;
       }
-      console.error("Unexpected memory save error:", error);
+      logSevere("Unexpected memory save failure.", error);
       return error?.message || "An unexpected error occurred while saving the memory.";
     }
   }
@@ -1238,11 +1243,13 @@ function App() {
       if (!data) throw new MemoryNotFoundException("The memory could not be found or may already have been deleted.");
 
       publishMemoryChange({ type: "deleted", memoryId: id });
+      logInfo("Memory deleted successfully.");
     } catch (error) {
       if (error instanceof MemoryNotFoundException) {
+        logWarning("Memory deletion could not be completed: " + error.message);
         alert(error.message);
       } else {
-        console.error("Unexpected memory deletion error:", error);
+        logSevere("Unexpected memory deletion failure.", error);
         alert("Could not delete memory: " + (error?.message || "Unknown error."));
       }
     }
