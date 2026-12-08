@@ -21,6 +21,7 @@ import "leaflet/dist/leaflet.css";
 
 import { supabase } from "./supabaseClient";
 import { rowToMemory } from "./adapters/memoryAdapter";
+import { InvalidMemoryException, MemoryNotFoundException } from "./errors/MemoryExceptions";
 import { subscribeToMemoryChanges, publishMemoryChange } from "./observers/memoryObserver";
 
 // CAMERA MARKER
@@ -1042,13 +1043,14 @@ function App() {
    * successfully published app memory has the normalized app data shape.
    */
   async function createOrUpdateMemory(memory, photoFiles = []) {
-    if (!memory || typeof memory !== "object") return "Invalid memory data.";
-    if (!memory.title?.trim()) return "Please enter a memory title.";
-    if (!memory.date || !memory.category) return "Please provide a date and category.";
+    try {
+    if (!memory || typeof memory !== "object") throw new InvalidMemoryException("Invalid memory data.");
+    if (!memory.title?.trim()) throw new InvalidMemoryException("Please enter a memory title.");
+    if (!memory.date || !memory.category) throw new InvalidMemoryException("Please provide a date and category.");
     if (!memory.location || !Number.isFinite(Number(memory.location.lat)) || !Number.isFinite(Number(memory.location.lng))) {
-      return "Please select a valid location on the map.";
+      throw new InvalidMemoryException("Please select a valid location on the map.");
     }
-    if (!Array.isArray(photoFiles)) return "Invalid photo selection.";
+    if (!Array.isArray(photoFiles)) throw new InvalidMemoryException("Invalid photo selection.");
 
     const row = {
       title: memory.title,
@@ -1066,6 +1068,7 @@ function App() {
       const { data, error } = await supabase.from("memories")
         .update(row).eq("id", memory.id).select().single();
       if (error) return "Could not update memory: " + error.message;
+      if (!data) throw new MemoryNotFoundException("The memory you are trying to update could not be found.");
       savedMemory = data;
     } else {
       const { data, error } = await supabase.from("memories")
@@ -1172,6 +1175,13 @@ function App() {
 
     cancelAdding();
     return null;
+    } catch (error) {
+      if (error instanceof InvalidMemoryException || error instanceof MemoryNotFoundException) {
+        return error.message;
+      }
+      console.error("Unexpected memory save error:", error);
+      return error?.message || "An unexpected error occurred while saving the memory.";
+    }
   }
 
   async function toggleFavorite(memory, photo) {
@@ -1215,20 +1225,27 @@ function App() {
    * the deletion, and unrelated memories remain untouched.
    */
   async function deleteMemory(id) {
-    if (id === null || id === undefined || id === "") {
-      alert("Cannot delete a memory without a valid ID.");
-      return;
+    try {
+      if (id === null || id === undefined || id === "") {
+        throw new MemoryNotFoundException("Cannot delete a memory without a valid ID.");
+      }
+      if (!window.confirm("Delete this memory? This can't be undone.")) return;
+
+      const { data, error } = await supabase.from("memories")
+        .delete().eq("id", id).select("id").maybeSingle();
+
+      if (error) throw error;
+      if (!data) throw new MemoryNotFoundException("The memory could not be found or may already have been deleted.");
+
+      publishMemoryChange({ type: "deleted", memoryId: id });
+    } catch (error) {
+      if (error instanceof MemoryNotFoundException) {
+        alert(error.message);
+      } else {
+        console.error("Unexpected memory deletion error:", error);
+        alert("Could not delete memory: " + (error?.message || "Unknown error."));
+      }
     }
-    if (!window.confirm("Delete this memory? This can't be undone.")) return;
-
-    const { error } = await supabase.from("memories").delete().eq("id", id);
-
-    if (error) {
-      alert("Could not delete memory: " + error.message);
-      return;
-    }
-
-    publishMemoryChange({ type: "deleted", memoryId: id });
   }
 
   async function logoutUser() {
