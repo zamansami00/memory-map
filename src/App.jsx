@@ -364,22 +364,35 @@ function PeoplePage({ people, memories, onBack, onDeletePerson }) {
 }
 
 // ADD / EDIT MEMORY FORM
+// FACTORY PATTERN: creates a consistent form-data object for new and existing memories.
+function createMemoryDraft(existing = null, location = null) {
+  return {
+    id: existing?.id ?? null,
+    title: existing?.title ?? "",
+    description: existing?.description ?? "",
+    date: existing?.date ?? new Date().toISOString().split("T")[0],
+    category: existing?.category ?? "Travel",
+    tagId: existing?.tag_id ?? "",
+    selectedPeople: (existing?.people || []).map(person => person.name),
+    photo: existing?.photo ?? "",
+    photoPreviews: existing?.photos?.length
+      ? existing.photos.map(photo => photo.photo_url || photo.url || photo)
+      : existing?.photo ? [existing.photo] : [],
+    location: location ?? existing?.location ?? null
+  };
+}
+
 function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [] }) {
-  const [title, setTitle] = useState(existing?.title ?? "");
-  const [description, setDescription] = useState(existing?.description ?? "");
-  const [date, setDate] = useState(
-    existing?.date ?? new Date().toISOString().split("T")[0]
-  );
-  const [category, setCategory] = useState(existing?.category ?? "Travel");
-  const [tagId, setTagId] = useState(existing?.tag_id ?? "");
-  const [selectedPeople, setSelectedPeople] = useState((existing?.people || []).map(person => person.name));
+  const initialDraft = createMemoryDraft(existing, location);
+  const [title, setTitle] = useState(initialDraft.title);
+  const [description, setDescription] = useState(initialDraft.description);
+  const [date, setDate] = useState(initialDraft.date);
+  const [category, setCategory] = useState(initialDraft.category);
+  const [tagId, setTagId] = useState(initialDraft.tagId);
+  const [selectedPeople, setSelectedPeople] = useState(initialDraft.selectedPeople);
   const [personInput, setPersonInput] = useState("");
   const [photoFiles, setPhotoFiles] = useState([]);
-  const [photoPreviews, setPhotoPreviews] = useState(
-    existing?.photos?.length
-      ? existing.photos.map(photo => photo.photo_url || photo.url || photo)
-      : existing?.photo ? [existing.photo] : []
-  );
+  const [photoPreviews, setPhotoPreviews] = useState(initialDraft.photoPreviews);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -430,14 +443,14 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
 
     const errorMessage = await onSave(
       {
-        id: existing?.id,
+        id: initialDraft.id,
         title: title.trim(),
         description,
         date,
         category,
         tag_id: tagId || null,
         people: selectedPeople,
-        photo: existing?.photo ?? "",
+        photo: initialDraft.photo,
         location
       },
       photoFiles
