@@ -20,6 +20,7 @@ import {
 import "leaflet/dist/leaflet.css";
 
 import { supabase } from "./supabaseClient";
+import { rowToMemory } from "./adapters/memoryAdapter";
 
 // CAMERA MARKER
 function makeCameraIcon(color = "#8054D6") {
@@ -35,20 +36,6 @@ function makeCameraIcon(color = "#8054D6") {
 }
 const cameraIcon = makeCameraIcon();
 
-// DATABASE ROW -> APP MEMORY
-function rowToMemory(row) {
-  return {
-    id: row.id,
-    title: row.title,
-    description: row.description ?? "",
-    date: row.date,
-    category: row.category,
-    tag_id: row.tag_id ?? "",
-    photo: row.photo_url ?? "",
-    photos: row.photos ?? [],
-    location: { lat: row.lat, lng: row.lng }
-  };
-}
 
 // ENGLISH MAP LAYER
 function EnglishMapLayer() {
