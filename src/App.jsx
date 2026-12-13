@@ -1,4 +1,11 @@
 import "./App.css";
+import AppIcon from "./components/AppIcon";
+import SharedPageNavigation from "./components/SharedPageNavigation";
+import PeoplePage from "./pages/PeoplePage";
+import TimelineView from "./pages/TimelineView";
+import GalleryView from "./pages/GalleryView";
+import FavoritesPage from "./pages/FavoritesPage";
+import { initialsForName } from "./utils/personUtils";
 import { useState, useEffect } from "react";
 import { filterMemoriesByTag, buildMemoryReport } from "./utils/memoryCollections";
 import { runMemoryWrite } from "./utils/taskQueue";
@@ -12,6 +19,7 @@ import {
 } from "react-leaflet";
 
 import L from "leaflet";
+import cameraPin from "./assets/camera-pin.png";
 
 import {
   MaptilerLayer,
@@ -32,7 +40,7 @@ function makeCameraIcon(color = "#8054D6") {
   return L.divIcon({
   className: "camera-marker",
   html: `
-    <div class="camera-marker-bubble" style="--marker-color:${color}"><img src="/assets/camera-pin.png" alt="" class="camera-marker-image" /></div>
+    <div class="camera-marker-bubble" style="--marker-color:${color}"><img src="${cameraPin}" alt="" class="camera-marker-image" /></div>
   `,
   iconSize: [48, 48],
   iconAnchor: [24, 24],
@@ -138,36 +146,36 @@ function PlaceSearch() {
   }
 
   return (
-    <div className="mm-style-001" >
+    <div className="mm-map-location-search-panel" >
 
-      <form className="mm-style-002" onSubmit={searchLocation} >
-        <input className="mm-style-003"
+      <form className="mm-map-location-search-form" onSubmit={searchLocation} >
+        <input className="mm-map-location-search-input"
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search places..."
           
         />
 
-        <button className="mm-style-004" type="submit" disabled={loading} >
-          {loading ? "..." : "🔎"}
+        <button className="mm-map-location-search-submit-button" type="submit" disabled={loading} >
+          {loading ? "..." : <AppIcon name="search" alt="Search" />}
         </button>
       </form>
 
       {error && (
-        <div className="mm-style-005" >
+        <div className="mm-map-location-search-results" >
           {error}
         </div>
       )}
 
       {results.length > 0 && (
-        <div className="mm-style-006" >
+        <div className="mm-map-location-search-suggestions" >
           {results.map(place => (
-            <button className="mm-style-007"
+            <button className="mm-map-location-search-suggestion-button"
               key={place.id}
               onClick={() => selectLocationFromSearch(place)}
               
             >
-              📍 {place.place_name}
+              <AppIcon name="pin" alt="Location" /> {place.place_name}
             </button>
           ))}
         </div>
@@ -210,10 +218,10 @@ function LoginView({ onBack }) {
   }
 
   return (
-    <div className="mm-style-008" >
-      <form className="mm-style-009" onSubmit={submit} >
-        <h2 className="mm-style-010" >
-          📍 {mode === "login" ? "Welcome back" : "Create your account"}
+    <div className="mm-authentication-page" >
+      <form className="mm-authentication-form" onSubmit={submit} >
+        <h2 className="mm-authentication-heading" >
+          <AppIcon name="pin" alt="Location" /> {mode === "login" ? "Welcome back" : "Create your account"}
         </h2>
 
         <label>
@@ -227,7 +235,7 @@ function LoginView({ onBack }) {
           />
         </label>
 
-        <label className="mm-style-011" >
+        <label className="mm-authentication-field-label" >
           Password
           <input className="memory-field-style"
             type="password"
@@ -239,16 +247,16 @@ function LoginView({ onBack }) {
           />
         </label>
 
-        {error && <p className="mm-style-012" >{error}</p>}
-        {message && <p className="mm-style-013" >{message}</p>}
+        {error && <p className="mm-authentication-error-message" >{error}</p>}
+        {message && <p className="mm-authentication-success-message" >{message}</p>}
 
-        <button className="mm-style-014" type="submit" disabled={loading} >
+        <button className="mm-authentication-submit-button" type="submit" disabled={loading} >
           {loading ? "Please wait..." : mode === "login" ? "Log In" : "Sign Up"}
         </button>
 
-        <p className="mm-style-015" >
+        <p className="mm-authentication-switch-prompt" >
           {mode === "login" ? "New here? " : "Already have an account? "}
-          <span className="mm-style-016"
+          <span className="mm-authentication-switch-link"
             onClick={() => {
               setMode(mode === "login" ? "signup" : "login");
               setError("");
@@ -260,97 +268,13 @@ function LoginView({ onBack }) {
           </span>
         </p>
 
-        <p className="mm-style-017"
+        <p className="mm-authentication-footer-note"
           onClick={onBack}
           
         >
           ← Back to home
         </p>
       </form>
-    </div>
-  );
-}
-
-function initialsForName(name) {
-  return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || "").join("");
-}
-
-const peopleColors = ["#8054D6", "#2F9E84", "#E28A45", "#D65D86", "#4386C7", "#9A6B43"];
-function colorForPerson(name) {
-  return peopleColors[[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % peopleColors.length];
-}
-
-function PeoplePage({ people, memories, onBack, onDeletePerson }) {
-  const [query, setQuery] = useState("");
-  const [selectedPerson, setSelectedPerson] = useState(null);
-  const [lightboxPhoto, setLightboxPhoto] = useState(null);
-
-  const filtered = people.filter(person =>
-    person.name.toLowerCase().includes(query.toLowerCase())
-  );
-
-  const personPhotos = selectedPerson
-    ? memories
-        .filter(memory => (memory.people || []).some(person => person.id === selectedPerson.id))
-        .flatMap(memory => {
-          const photos = memory.photos?.length
-            ? memory.photos
-            : (memory.photo ? [{ photo_url: memory.photo }] : []);
-          return photos
-            .filter(photo => photo.photo_url || photo.url)
-            .map((photo, index) => ({
-              url: photo.photo_url || photo.url,
-              key: `${memory.id}-${photo.id || index}`
-            }));
-        })
-    : [];
-
-  return (
-    <div className="mm-style-018" >
-      {!selectedPerson ? (
-        <>
-          <div className="mm-style-019" >
-            <button className="mm-style-020" onClick={onBack} >← Back</button>
-            <h1 className="mm-style-021" >People</h1>
-            <input className="mm-style-022" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search people..."  />
-            <div className="mm-style-023" >
-              {filtered.map(person => (
-                <button className="mm-style-024" key={person.id} onClick={() => setSelectedPerson(person)} >
-                  <span className="mm-style-025" style={{ "--person-color": colorForPerson(person.name) }}>{initialsForName(person.name)}</span>
-                  <strong>{person.name}</strong>
-                </button>
-              ))}
-            </div>
-            {!filtered.length && <p className="mm-style-026" >{people.length ? "No people match your search." : "No people added yet. Add names while creating or editing a memory."}</p>}
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="mm-style-027" >
-            <div className="mm-style-028" >
-              <button className="mm-style-029" onClick={() => setSelectedPerson(null)} >← People</button>
-              <h1 className="mm-style-030" >{selectedPerson.name}</h1>
-            </div>
-            {personPhotos.length ? (
-              <main className="mm-style-031" >
-                {personPhotos.map(photo => (
-                  <button className="mm-style-032" key={photo.key} onClick={() => setLightboxPhoto(photo.url)} >
-                    <img className="mm-style-033" src={photo.url} alt="" loading="lazy"  />
-                  </button>
-                ))}
-              </main>
-            ) : (
-              <div className="mm-style-034" >No photos for this person yet.</div>
-            )}
-          </div>
-          {lightboxPhoto && (
-            <div className="mm-style-035" onClick={() => setLightboxPhoto(null)} >
-              <button className="mm-style-036" onClick={() => setLightboxPhoto(null)} >×</button>
-              <img className="mm-style-037" src={lightboxPhoto} alt=""  />
-            </div>
-          )}
-        </>
-      )}
     </div>
   );
 }
@@ -474,7 +398,7 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
   }
 
   return (
-    <div className="mm-style-038"
+    <div className="mm-memory-form-overlay"
       onMouseDown={e => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -483,19 +407,19 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
 
       {/* OUTER POPUP CONTAINER */}
       <div
-        className="memory-modal-shell mm-style-039"
+        className="memory-modal-shell mm-memory-form-modal"
         
       >
 
         {/* SCROLLABLE FORM */}
         <form
-          className="memory-form-scroll mm-style-040"
+          className="memory-form-scroll mm-memory-form-scroll-area"
           onSubmit={submitMemoryForm}
           
         >
 
           {/* CLOSE BUTTON */}
-          <button className="mm-style-041"
+          <button className="mm-memory-form-close-button"
             type="button"
             onClick={onClose}
             title="Close form"
@@ -504,11 +428,11 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
             ×
           </button>
 
-          <h2 className="mm-style-042" >
-            {existing ? "✏️ Edit Memory" : "📸 Add a Memory"}
+          <h2 className="mm-memory-form-heading" >
+            {existing ? <><AppIcon name="edit" alt="Edit" /> Edit Memory</> : <><AppIcon name="camera" alt="Camera" /> Add a Memory</>}
           </h2>
 
-          <p className="mm-style-043" >
+          <p className="mm-memory-form-intro-text" >
             {existing
               ? "Update the details of this memory."
               : "Save a special moment at this location."}
@@ -524,9 +448,9 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
             />
           </label>
 
-          <label className="mm-style-044" >
+          <label className="mm-memory-title-field-label" >
             Description
-            <textarea className="mm-style-045 memory-field-style"
+            <textarea className="mm-memory-description-textarea memory-field-style"
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="Write about this beautiful moment..."
@@ -535,7 +459,7 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
             />
           </label>
 
-          <label className="mm-style-046" >
+          <label className="mm-memory-date-field-label" >
             Memory Date
             <input className="memory-field-style"
               type="date"
@@ -545,7 +469,7 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
             />
           </label>
 
-          <label className="mm-style-047" >
+          <label className="mm-memory-category-field-label" >
             Category
             <select className="memory-field-style"
               value={category}
@@ -560,7 +484,7 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
             </select>
           </label>
 
-          <label className="mm-style-048" >
+          <label className="mm-memory-tag-field-label" >
             Custom Tag (choose one)
             <select className="memory-field-style" value={tagId} onChange={e => setTagId(e.target.value)} >
               <option value="">Untagged</option>
@@ -568,22 +492,22 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
             </select>
           </label>
 
-          <div className="mm-style-049" >
+          <div className="mm-memory-people-picker" >
             <strong>People in this memory</strong>
-            <div className="mm-style-050" >
-              {selectedPeople.map(name => <span className="mm-style-051" key={name} ><b>{initialsForName(name)}</b>{name}<button className="mm-style-052" type="button" onClick={() => setSelectedPeople(list => list.filter(item => item !== name))} >×</button></span>)}
+            <div className="mm-memory-selected-people-list" >
+              {selectedPeople.map(name => <span className="mm-memory-selected-person-chip" key={name} ><b>{initialsForName(name)}</b>{name}<button className="mm-memory-remove-person-button" type="button" onClick={() => setSelectedPeople(list => list.filter(item => item !== name))} >×</button></span>)}
             </div>
-            <div className="mm-style-053" >
-              <input className="mm-style-054 memory-field-style" value={personInput} onChange={e => setPersonInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); const clean = personInput.trim().replace(/\s+/g, " "); if (clean && !selectedPeople.some(name => name.toLowerCase() === clean.toLowerCase())) setSelectedPeople(list => [...list, clean]); setPersonInput(""); } }} list="memory-people-suggestions" placeholder="Enter a person's name"  />
+            <div className="mm-memory-add-person-row" >
+              <input className="mm-memory-person-name-input memory-field-style" value={personInput} onChange={e => setPersonInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); const clean = personInput.trim().replace(/\s+/g, " "); if (clean && !selectedPeople.some(name => name.toLowerCase() === clean.toLowerCase())) setSelectedPeople(list => [...list, clean]); setPersonInput(""); } }} list="memory-people-suggestions" placeholder="Enter a person's name"  />
               <datalist id="memory-people-suggestions">{people.map(person => <option key={person.id} value={person.name} />)}</datalist>
-              <button className="mm-style-055" type="button" onClick={() => { const clean = personInput.trim().replace(/\s+/g, " "); if (clean && !selectedPeople.some(name => name.toLowerCase() === clean.toLowerCase())) setSelectedPeople(list => [...list, clean]); setPersonInput(""); }} >＋ Add</button>
+              <button className="mm-memory-add-person-button" type="button" onClick={() => { const clean = personInput.trim().replace(/\s+/g, " "); if (clean && !selectedPeople.some(name => name.toLowerCase() === clean.toLowerCase())) setSelectedPeople(list => [...list, clean]); setPersonInput(""); }} >＋ Add</button>
             </div>
-            <p className="mm-style-056" >Press Enter or Add. Previously used names appear as suggestions.</p>
+            <p className="mm-memory-people-helper-text" >Press Enter or Add. Previously used names appear as suggestions.</p>
           </div>
 
-          <label className="mm-style-057" >
+          <label className="mm-memory-photo-upload-label" >
             Upload Photos (you can select multiple)
-            <input className="mm-style-058 memory-field-style"
+            <input className="mm-memory-photo-upload-input memory-field-style"
               type="file"
               accept="image/*"
               multiple
@@ -593,9 +517,9 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
           </label>
 
           {photoPreviews.length > 0 && (
-            <div className="mm-style-059" >
+            <div className="mm-memory-photo-preview-grid" >
               {photoPreviews.map((preview, index) => (
-                <img className="mm-style-060"
+                <img className="mm-memory-photo-preview-image"
                   key={`${index}-${preview}`}
                   src={preview}
                   alt={`Memory preview ${index + 1}`}
@@ -604,280 +528,29 @@ function MemoryForm({ location, existing, onSave, onClose, tags = [], people = [
               ))}
             </div>
           )}
-          <p className="mm-style-061" >
+          <p className="mm-memory-photo-upload-helper-text" >
             Each photo must be 5 MB or smaller. New photos are added to existing ones.
           </p>
 
-          <div className="mm-style-062" >
-            📍 Selected coordinates:
+          <div className="mm-memory-form-validation-area" >
+            <AppIcon name="pin" alt="Location" /> Selected coordinates:
             <br />
             {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
           </div>
 
           {error && (
-            <p className="mm-style-063" >
+            <p className="mm-memory-form-error-message" >
               {error}
             </p>
           )}
 
-          <button className="mm-style-064" type="submit" disabled={saving} style={{ "--save-opacity": saving ? 0.7 : 1 }}>
+          <button className="mm-memory-form-save-button" type="submit" disabled={saving} style={{ "--save-opacity": saving ? 0.7 : 1 }}>
             {saving
               ? "Saving..."
-              : existing ? "Update Memory ✅" : "Save Memory ❤️"}
+              : existing ? "Update Memory" : "Save Memory"}
           </button>
 
         </form>
-      </div>
-    </div>
-  );
-}
-
-// TIMELINE PAGE
-function TimelineView({ memories, onBack, onOpenMap }) {
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
-
-  const categories = ["All", "Travel", "Family", "Friends", "University", "Other"];
-  const filtered = memories
-    .filter(memory => {
-      const term = search.trim().toLowerCase();
-      const matchesSearch =
-        !term ||
-        memory.title?.toLowerCase().includes(term) ||
-        memory.description?.toLowerCase().includes(term);
-      const matchesCategory = category === "All" || memory.category === category;
-      return matchesSearch && matchesCategory;
-    })
-    .sort((a, b) => new Date(b.date) - new Date(a.date));
-
-  const grouped = filtered.reduce((years, memory) => {
-    const date = new Date(`${memory.date}T00:00:00`);
-    const year = Number.isNaN(date.getTime()) ? "Undated" : String(date.getFullYear());
-    const month = Number.isNaN(date.getTime())
-      ? "Date not available"
-      : date.toLocaleDateString("en-US", { month: "long" });
-    years[year] ??= {};
-    years[year][month] ??= [];
-    years[year][month].push(memory);
-    return years;
-  }, {});
-
-  return (
-    <div className="timeline-page" >
-      <div className="mm-style-065" >
-        <button className="mm-style-066" onClick={onBack} >← Back</button>
-        <div className="mm-style-067" >📍 Memory Map</div>
-      </div>
-
-      <header className="mm-style-068" >
-        <div className="mm-style-069" >🕰️</div>
-        <h1 className="mm-style-070" >Your Memory Timeline</h1>
-        <p className="mm-style-071" >
-          Every memory has a date. Revisit your story, one moment at a time.
-        </p>
-      </header>
-
-      <div className="mm-style-072" >
-        <input className="mm-style-073"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Search memories..."
-          
-        />
-        <select className="mm-style-074"
-          value={category}
-          onChange={e => setCategory(e.target.value)}
-          
-        >
-          {categories.map(item => <option key={item}>{item}</option>)}
-        </select>
-      </div>
-
-      <main className="mm-style-075" >
-        {filtered.length === 0 ? (
-          <div className="mm-style-076" >
-            <div className="mm-style-077" >📷</div>
-            <h2 className="mm-style-078" >
-              {memories.length === 0 ? "No memories yet" : "No matching memories"}
-            </h2>
-            <p>
-              {memories.length === 0
-                ? "Save your first memory on the map and it will appear here."
-                : "Try another search or category."}
-            </p>
-          </div>
-        ) : (
-          Object.entries(grouped)
-            .sort(([a], [b]) => {
-              if (a === "Undated") return 1;
-              if (b === "Undated") return -1;
-              return Number(b) - Number(a);
-            })
-            .map(([year, months]) => (
-              <section className="mm-style-079" key={year} >
-                <h2 className="mm-style-080" >{year}</h2>
-
-                {Object.entries(months).map(([month, monthMemories]) => (
-                  <div className="mm-style-081" key={month} >
-                    <h3 className="mm-style-082" >{month}</h3>
-                    <div className="mm-style-083" >
-                      {monthMemories.map(memory => (
-                        <article className="mm-style-084" key={memory.id} style={{ "--memory-grid-columns": (memory.photos?.length || memory.photo) ? "minmax(110px, 190px) 1fr" : "1fr" }}>
-                          {(memory.photos?.[0]?.photo_url || memory.photo) && (
-                            <img className="mm-style-085" src={memory.photos?.[0]?.photo_url || memory.photo} alt={memory.title} />
-                          )}
-                          <div className="mm-style-086" >
-                            <div className="mm-style-087" >
-                              📅 {memory.date} {memory.category ? ` · ${memory.category}` : ""}
-                            </div>
-                            <h3 className="mm-style-088" >
-                              {memory.title}
-                            </h3>
-                            <p className="mm-style-089" >
-                              {memory.description || "A moment worth remembering."}
-                            </p>
-                            <div className="mm-style-090" >
-                            <button className="mm-style-091" onClick={() => onOpenMap(memory.location)} >📍 View on map</button>
-                            </div>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </section>
-            ))
-        )}
-      </main>
-      <p className="mm-style-092" >
-        {filtered.length} of {memories.length} memories
-      </p>
-    </div>
-  );
-}
-
-// PINTEREST-STYLE PHOTO GALLERY
-function GalleryView({ memories, onBack, onOpenMemory, onToggleFavorite }) {
-  const [selectedMemory, setSelectedMemory] = useState(null);
-  const [search, setSearch] = useState("");
-
-  const photos = memories.flatMap(memory => {
-    const memoryPhotos = memory.photos?.length
-      ? memory.photos
-      : (memory.photo ? [{ photo_url: memory.photo }] : []);
-    return memoryPhotos
-      .filter(photo => photo.photo_url)
-      .map((photo, index) => ({
-        ...photo,
-        memory,
-        key: `${memory.id}-${photo.id || index}`
-      }));
-  }).filter(item => {
-    const term = search.trim().toLowerCase();
-    return !term || item.memory.title?.toLowerCase().includes(term) ||
-      item.memory.description?.toLowerCase().includes(term);
-  });
-
-  return (
-    <div className="mm-style-093" >
-      <div className="mm-style-094" >
-        <button className="mm-style-095" onClick={onBack} >← Back</button>
-        <div className="mm-style-096" >📍 Memory Map</div>
-      </div>
-
-      <header className="mm-style-097" >
-        <div className="mm-style-098" ><img src="/assets/camera-pin.png" alt="" className="camera-marker-image" /></div>
-        <h1 className="mm-style-099" >Your Memory Gallery</h1>
-        <p className="mm-style-100" >A beautiful collection of moments, places, and people.</p>
-        <input className="mm-style-101" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search memories..."  />
-      </header>
-
-      {photos.length === 0 ? (
-        <div className="mm-style-102" >
-          <div className="mm-style-103" >🖼️</div>
-          <h2 className="mm-style-104" >{memories.length ? "No photos found" : "Your gallery is waiting"}</h2>
-          <p>{memories.length ? "Try another search." : "Add photos to your memories and they will appear here."}</p>
-        </div>
-      ) : (
-        <main className="mm-style-105" >
-          {photos.map(item => (
-            <article className="mm-style-106" key={item.key} onClick={() => setSelectedMemory(item.memory)} >
-              <img className="mm-style-107" src={item.photo_url} alt={item.memory.title || "Memory photo"} loading="lazy"  />
-              <div className="mm-style-108" >
-                <div className="mm-style-109" >
-                  <div className="mm-style-110" >{item.memory.title || "Untitled memory"}</div>
-                  <button className="mm-style-111" aria-label="Toggle favorite" onClick={e => { e.stopPropagation(); onToggleFavorite(item.memory, item); }} style={{ "--favorite-color": item.is_favorite ? "#D6336C" : "#8B8198" }}>{item.is_favorite ? "♥" : "♡"}</button>
-                </div>
-                <div className="mm-style-112" >📅 {item.memory.date || "Date not available"}</div>
-              </div>
-            </article>
-          ))}
-        </main>
-      )}
-      <p className="mm-style-113" >{photos.length} photos</p>
-
-      {selectedMemory && (
-        <div className="mm-style-114" onClick={() => setSelectedMemory(null)} >
-          <div className="mm-style-115" onClick={e => e.stopPropagation()} >
-            <button className="mm-style-116" onClick={() => setSelectedMemory(null)} >×</button>
-            <h2 className="mm-style-117" >{selectedMemory.title}</h2>
-            <p className="mm-style-118" >📅 {selectedMemory.date} · {selectedMemory.category}</p>
-            <p className="mm-style-119" >{selectedMemory.description || "A moment worth remembering."}</p>
-            <button className="mm-style-120" onClick={() => onOpenMemory(selectedMemory)} >📍 View on map</button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// FAVORITES PAGE — INDIVIDUAL PHOTOS, NOT WHOLE MEMORIES
-function FavoritesPage({ memories, onBack, onToggleFavorite, onOpenMap }) {
-  const favoritePhotos = memories.flatMap(memory => {
-    const memoryPhotos = memory.photos?.length
-      ? memory.photos
-      : (memory.photo ? [{ photo_url: memory.photo }] : []);
-    return memoryPhotos
-      .filter(photo => photo.photo_url && photo.is_favorite)
-      .map((photo, index) => ({
-        ...photo,
-        memory,
-        key: `${memory.id}-${photo.id || index}`
-      }));
-  });
-
-  return (
-    <div className="mm-style-121" >
-      <div className="mm-style-122" >
-        <button className="mm-style-123" onClick={onBack} >← Back</button>
-        <header className="mm-style-124" >
-          <div className="mm-style-125" >❤️</div>
-          <h1 className="mm-style-126" >Your Favorite Photos</h1>
-          <p className="mm-style-127" >Only the individual photos you have hearted appear here.</p>
-        </header>
-        {favoritePhotos.length === 0 ? (
-          <div className="mm-style-128" >
-            <h2 className="mm-style-129" >No favorite photos yet</h2>
-            <p>Open Gallery and tap the heart on any individual photo.</p>
-          </div>
-        ) : (
-          <main className="mm-style-130" >
-            {favoritePhotos.map(item => (
-              <article className="mm-style-131" key={item.key} >
-                <img className="mm-style-132" src={item.photo_url} alt={item.memory.title || "Favorite photo"} loading="lazy"  />
-                <div className="mm-style-133" >
-                  <div className="mm-style-134" >
-                    <div className="mm-style-135" >{item.memory.title || "Untitled memory"}</div>
-                    <button className="mm-style-136" onClick={() => onToggleFavorite(item.memory, item)} aria-label="Remove photo from favorites" >♥</button>
-                  </div>
-                  <div className="mm-style-137" >📅 {item.memory.date || "Date not available"}</div>
-                  <button className="mm-style-138" onClick={() => onOpenMap(item.memory.location)} >📍 View memory on map</button>
-                </div>
-              </article>
-            ))}
-          </main>
-        )}
-        <p className="mm-style-139" >{favoritePhotos.length} favorite photos</p>
       </div>
     </div>
   );
@@ -890,6 +563,7 @@ function App() {
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [showMemoryForm, setShowMemoryForm] = useState(false);
   const [editingMemory, setEditingMemory] = useState(null);
+  const [selectedMapMemory, setSelectedMapMemory] = useState(null);
   const [memories, setMemories] = useState([]);
   const [tags, setTags] = useState([]);
   const [people, setPeople] = useState([]);
@@ -1299,7 +973,7 @@ function App() {
   // WAIT FOR LOGIN CHECK
   if (authLoading) {
     return (
-      <div className="mm-style-140" >
+      <div className="mm-tags-page-wrapper" >
         Loading...
       </div>
     );
@@ -1313,35 +987,45 @@ function App() {
   // CUSTOM TAGS PAGE
   if (currentPage === "tags") {
     return (
-      <div className="mm-style-141" >
-        <button className="mm-style-142" onClick={() => setCurrentPage("map")} >← Back to Map</button>
-        <h1 className="mm-style-143" >🏷️ Your Custom Tags</h1>
+      <>
+      <SharedPageNavigation currentPage={currentPage} setCurrentPage={setCurrentPage} />
+      <div className="mm-tags-page" >
+        <button className="mm-tags-back-to-map-button" onClick={() => setCurrentPage("map")} >← Back to Map</button>
+        <h1 className="mm-tags-page-heading" ><AppIcon name="tag" alt="Tags" /> Your Custom Tags</h1>
         <p>Create labels for your memories. Each memory can have one tag.</p>
-        <form className="mm-style-144" onSubmit={createTag} >
-          <input className="mm-style-145" value={tagName} onChange={e => setTagName(e.target.value)} placeholder="Tag name (e.g. Adventure)" maxLength={30} required  />
-          <input className="mm-style-146" type="color" value={tagColor} onChange={e => setTagColor(e.target.value)} title="Choose tag color"  />
-          <button className="mm-style-147" type="submit" >＋ Create Tag</button>
+        <form className="mm-tags-create-form" onSubmit={createTag} >
+          <input className="mm-tags-name-input" value={tagName} onChange={e => setTagName(e.target.value)} placeholder="Tag name (e.g. Adventure)" maxLength={30} required  />
+          <input className="mm-tags-color-picker" type="color" value={tagColor} onChange={e => setTagColor(e.target.value)} title="Choose tag color"  />
+          <button className="mm-tags-create-button" type="submit" >＋ Create Tag</button>
         </form>
-        <div className="mm-style-148" >
-          {tags.map(tag => <div className="mm-style-149" key={tag.id} ><span className="mm-style-150" style={{ "--tag-color": tag.color }} /><strong className="mm-style-151" >{tag.name}</strong><button className="mm-style-152" onClick={() => deleteTag(tag)} title="Delete tag" >🗑️</button></div>)}
+        <div className="mm-tags-list" >
+          {tags.map(tag => <div className="mm-tag-list-item" key={tag.id} ><span className="mm-tag-color-swatch" style={{ "--tag-color": tag.color }} /><strong className="mm-tag-name-label" >{tag.name}</strong><button className="mm-tag-delete-button" onClick={() => deleteTag(tag)} title="Delete tag" ><AppIcon name="trash" alt="Delete" /></button></div>)}
         </div>
-        {!tags.length && <p className="mm-style-153" >No custom tags yet. Create your first one above.</p>}
+        {!tags.length && <p className="mm-tags-empty-state" >No custom tags yet. Create your first one above.</p>}
       </div>
+      </>
     );
   }
 
   // PEOPLE PAGE
   if (currentPage === "people") {
-    return <PeoplePage
-      people={people}
-      memories={memories}
-      onBack={() => setCurrentPage("map")}
-    />;
+    return (
+      <>
+        <SharedPageNavigation currentPage={currentPage} setCurrentPage={setCurrentPage} />
+        <PeoplePage
+          people={people}
+          memories={memories}
+          onBack={() => setCurrentPage("map")}
+        />
+      </>
+    );
   }
 
   // PHOTO GALLERY PAGE
   if (currentPage === "gallery") {
     return (
+      <>
+      <SharedPageNavigation currentPage={currentPage} setCurrentPage={setCurrentPage} />
       <GalleryView
         memories={memories}
         onBack={() => setCurrentPage("home")}
@@ -1351,12 +1035,15 @@ function App() {
           setCurrentPage("map");
         }}
       />
+      </>
     );
   }
 
   // TIMELINE PAGE
   if (currentPage === "timeline") {
     return (
+      <>
+      <SharedPageNavigation currentPage={currentPage} setCurrentPage={setCurrentPage} />
       <TimelineView
         memories={memories}
         onBack={() => setCurrentPage("home")}
@@ -1365,12 +1052,15 @@ function App() {
           setCurrentPage("map");
         }}
       />
+      </>
     );
   }
 
   // FAVORITES PAGE
   if (currentPage === "favorites") {
     return (
+      <>
+      <SharedPageNavigation currentPage={currentPage} setCurrentPage={setCurrentPage} />
       <FavoritesPage
         memories={memories}
         onBack={() => setCurrentPage("home")}
@@ -1380,15 +1070,16 @@ function App() {
           setCurrentPage("map");
         }}
       />
+      </>
     );
   }
 
   // FULL SCREEN MAP
   if (currentPage === "map") {
     return (
-      <div className="mm-style-154" >
+      <div className="mm-map-page" >
 
-        <MapContainer className="mm-style-155"
+        <MapContainer className="mm-map-canvas"
           center={mapCenter}
           zoom={5}
           
@@ -1404,9 +1095,9 @@ function App() {
           />
 
           {/* TAG FILTER AND MAP LEGEND */}
-          <div className="mm-style-156" >
-            <strong className="mm-style-157" >Filter map</strong>
-            <select className="mm-style-158"
+          <div className="mm-map-filter-legend-panel" >
+            <strong className="mm-map-filter-heading" >Filter map</strong>
+            <select className="mm-map-filter-select"
               value={selectedTagFilter}
               onChange={e => setSelectedTagFilter(e.target.value)}
               
@@ -1415,18 +1106,18 @@ function App() {
               <option value="untagged">Untagged</option>
               {tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
             </select>
-            <strong className="mm-style-159" >Map legend</strong>
-            <div className="mm-style-160" >
-              <span className="mm-style-161"  />
+            <strong className="mm-map-legend-heading" >Map legend</strong>
+            <div className="mm-map-legend-list" >
+              <span className="mm-map-untagged-color-dot"  />
               Untagged
             </div>
             {tags.map(tag => (
-              <div className="mm-style-162" key={tag.id} >
-                <span className="mm-style-163" style={{ "--tag-color": tag.color }} />
+              <div className="mm-map-tag-legend-item" key={tag.id} >
+                <span className="mm-map-tag-color-dot" style={{ "--tag-color": tag.color }} />
                 {tag.name}
               </div>
             ))}
-            <div className="mm-style-164" >
+            <div className="mm-map-memory-count" >
               Showing {filterMemoriesByTag(memories, selectedTagFilter).length} memories
             </div>
           </div>
@@ -1439,40 +1130,11 @@ function App() {
                 memory.location.lng
               ]}
               icon={makeCameraIcon(tags.find(tag => tag.id === memory.tag_id)?.color || "#A7A0B2")}
-            >
-              <Popup>
-                <div className="mm-style-165" >
-                  <strong>{memory.title}</strong>
-
-                  {(memory.photos?.[0]?.photo_url || memory.photo) && (
-                    <img className="mm-style-166"
-                      src={memory.photos?.[0]?.photo_url || memory.photo}
-                      alt={memory.title}
-                      
-                    />
-                  )}
-
-                  <p>{memory.description}</p>
-                  <p>📅 {memory.date}</p>
-                  <p>🏷️ {tags.find(tag => tag.id === memory.tag_id)?.name || "Untagged"}</p>
-
-                  <div className="mm-style-167" >
-                    <button className="mm-style-168"
-                      onClick={() => setEditingMemory(memory)}
-                      
-                    >
-                      ✏️ Edit
-                    </button>
-                    <button className="mm-style-169"
-                      onClick={() => deleteMemory(memory.id)}
-                      
-                    >
-                      🗑️ Delete
-                    </button>
-                  </div>
-                </div>
-              </Popup>
-            </Marker>
+            
+              eventHandlers={{
+                click: () => setSelectedMapMemory(memory)
+              }}
+            />
           ))}
 
           {selectedLocation && showMemoryForm && (
@@ -1490,9 +1152,9 @@ function App() {
         </MapContainer>
 
         {/* TOP BAR */}
-        <div className="mm-style-170" >
+        <div className="mm-map-top-toolbar" >
 
-          <button className="mm-style-171"
+          <button className="mm-map-back-button"
             onClick={() => {
               cancelAdding();
               setCurrentPage("home");
@@ -1502,30 +1164,27 @@ function App() {
             ← Back
           </button>
 
-          <div className="mm-style-172" >
-            <button className="mm-style-173" onClick={() => setCurrentPage("people")} >👥 People</button>
-            <button className="mm-style-174" onClick={() => setCurrentPage("tags")} >🏷️ Tags</button>
-            <button className="mm-style-175"
+          <div className="mm-map-navigation-bar" >
+            <button className="mm-map-people-navigation-button" onClick={() => setCurrentPage("people")} ><AppIcon name="people" alt="People" /> People</button>
+            <button className="mm-map-tags-navigation-button" onClick={() => setCurrentPage("tags")} ><AppIcon name="tag" alt="Tags" /> Tags</button>
+            <button className="mm-map-favorites-navigation-button"
               onClick={() => setCurrentPage("favorites")}
               
             >
-              ❤️ Favorites
+              <><AppIcon name="heart" alt="Favorites" /> Favorites</>
             </button>
-            <button className="mm-style-176"
+            <button className="mm-map-export-json-button mm-map-timeline-navigation-button"
               onClick={() => setCurrentPage("timeline")}
               
             >
-              🕰️ Timeline
+              <><AppIcon name="map-nav-timeline" alt="Timeline" /> Timeline</>
             </button>
 
-            <div className="mm-style-177" >
-              📍 Memory Map
-            </div>
-            <button className="mm-style-176" onClick={exportMemoriesAsJson} title="Download a JSON backup">
-              ⬇️ Export JSON
+            <button className="mm-map-export-json-button mm-map-download-json-button" onClick={exportMemoriesAsJson} title="Download a JSON backup">
+              <><AppIcon name="download-json" alt="Download JSON" /> Export JSON</>
             </button>
 
-            <button className="mm-style-178"
+            <button className="mm-map-logout-button"
               onClick={logoutUser}
               
             >
@@ -1536,47 +1195,18 @@ function App() {
         </div>
 
         {/* SIDE ADD MEMORY BUTTON */}
-        <button className="mm-style-179"
+        <button className="mm-map-add-memory-button"
           onClick={() => {
             setSelectedLocation(null);
             setShowMemoryForm(false);
             setAddMode(!addMode);
           }}
-          style={{ "--add-mode-color": addMode ? "#F28C72" : "#8054D6" }}
+          
         >
           {addMode ? "✕ Cancel" : "＋ Add Memory"}
         </button>
 
-        {/* BOTTOM INSTRUCTIONS */}
-        <div className="mm-style-180" >
-
-          {addMode ? (
-            <>
-              <strong>📍 Choose a memory location</strong>
-              <p className="mm-style-181" >
-                Click anywhere on the map to continue.
-              </p>
-            </>
-          ) : (
-            <>
-              <strong>Explore your memories 🌍</strong>
-              <p className="mm-style-182" >
-                Browse freely. Click Add Memory to save a moment, or open a marker to edit or delete it.
-              </p>
-            </>
-          )}
-
-          {loadError && (
-            <p className="mm-style-183" >
-              {loadError}
-            </p>
-          )}
-
-          <p className="mm-style-184" >
-            {memories.length} memories saved · {buildMemoryReport(memories).uniqueCategories} categories
-          </p>
-
-        </div>
+        
 
         {/* ADD MEMORY FORM */}
         {showMemoryForm && selectedLocation && (
@@ -1602,43 +1232,130 @@ function App() {
           />
         )}
 
+        {/* MAP MEMORY PREVIEW — centered modal with blurred background */}
+        {selectedMapMemory && (
+          <div
+            className="mm-map-memory-preview-overlay"
+            role="presentation"
+            onMouseDown={event => {
+              if (event.target === event.currentTarget) setSelectedMapMemory(null);
+            }}
+          >
+            <section
+              className="mm-map-memory-preview-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mm-map-memory-preview-title"
+            >
+              <button
+                type="button"
+                className="mm-map-memory-preview-close"
+                onClick={() => setSelectedMapMemory(null)}
+                aria-label="Close memory preview"
+              >
+                ×
+              </button>
+
+              <div className="mm-map-memory-preview-content">
+                <p className="mm-map-memory-preview-eyebrow">MEMORY</p>
+                <h2 id="mm-map-memory-preview-title">{selectedMapMemory.title}</h2>
+
+                {(() => {
+                  const photos = selectedMapMemory.photos?.length
+                    ? selectedMapMemory.photos
+                    : (selectedMapMemory.photo ? [{ photo_url: selectedMapMemory.photo }] : []);
+                  const validPhotos = photos.filter(photo => photo?.photo_url || photo?.url);
+
+                  return validPhotos.length ? (
+                    <div className="mm-map-memory-preview-gallery" aria-label="Memory photos">
+                      {validPhotos.map((photo, index) => (
+                        <img
+                          key={photo.id || `${selectedMapMemory.id}-preview-${index}`}
+                          src={photo.photo_url || photo.url}
+                          alt={`${selectedMapMemory.title || "Memory"} photo ${index + 1}`}
+                          loading="lazy"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mm-map-memory-preview-empty">No photos added to this memory.</div>
+                  );
+                })()}
+
+                {selectedMapMemory.description && (
+                  <p className="mm-map-memory-preview-description">{selectedMapMemory.description}</p>
+                )}
+
+                <div className="mm-map-memory-preview-details">
+                  <span><AppIcon name="calendar" alt="Date" /> {selectedMapMemory.date}</span>
+                  <span><AppIcon name="tag" alt="Tag" /> {tags.find(tag => tag.id === selectedMapMemory.tag_id)?.name || "Untagged"}</span>
+                </div>
+
+                <div className="mm-map-memory-preview-actions">
+                  <button
+                    type="button"
+                    className="mm-map-memory-preview-edit"
+                    onClick={() => {
+                      const memoryToEdit = selectedMapMemory;
+                      setSelectedMapMemory(null);
+                      setEditingMemory(memoryToEdit);
+                    }}
+                  >
+                    <AppIcon name="map-preview-edit" alt="Edit" /> Edit Memory
+                  </button>
+                  <button
+                    type="button"
+                    className="mm-map-memory-preview-delete"
+                    onClick={() => {
+                      const memoryId = selectedMapMemory.id;
+                      setSelectedMapMemory(null);
+                      deleteMemory(memoryId);
+                    }}
+                  >
+                    <AppIcon name="map-preview-delete" alt="Delete" /> Delete Memory
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
       </div>
     );
   }
 
   // HOMEPAGE
   return (
-    <div className="mm-style-185" >
+    <div className="mm-homepage-page" >
 
-      <nav className="mm-style-186" >
+      <nav className="mm-homepage-navigation" >
 
-        <h2 className="mm-style-187" >
-          📍 Memory Map
+        <h2 className="mm-homepage-brand-heading mm-homepage-logo" >
+          <AppIcon name="map" alt="Map" /> Memory Map
         </h2>
 
         <div>
-          <span className="mm-style-188" >Home</span>
-          <button className="mm-style-189"
+          <span className="mm-homepage-active-navigation-label" >Home</span>
+          <button className="mm-homepage-timeline-navigation-button"
             onClick={() => setCurrentPage("timeline")}
             
           >
             Timeline
           </button>
-          <button className="mm-style-190" onClick={() => setCurrentPage("people")} >People</button>
-          <button className="mm-style-191" onClick={() => setCurrentPage("tags")} >Tags</button>
-          <button className="mm-style-192"
+          <button className="mm-homepage-people-navigation-button" onClick={() => setCurrentPage("people")} >People</button>
+          <button className="mm-homepage-tags-navigation-button" onClick={() => setCurrentPage("tags")} >Tags</button>
+          <button className="mm-homepage-gallery-navigation-button"
             onClick={() => setCurrentPage("gallery")}
             
           >
             Gallery
           </button>
-          <button className="mm-style-193" onClick={() => setCurrentPage("favorites")} >Favorites</button>
-          <span>About</span>
+          <button className="mm-homepage-favorites-navigation-button" onClick={() => setCurrentPage("favorites")} >Favorites</button>
         </div>
 
-        <div className="mm-style-194" >
+        <div className="mm-homepage-action-button-row" >
           {session && (
-            <button className="mm-style-195"
+            <button className="mm-homepage-logout-button"
               onClick={logoutUser}
               
             >
@@ -1646,46 +1363,46 @@ function App() {
             </button>
           )}
 
-          <button className="mm-style-196"
+          <button className="mm-homepage-timeline-action-button"
             onClick={() => setCurrentPage("timeline")}
             
           >
-            🕰️ Timeline
+            <><AppIcon name="home-timeline" alt="Timeline" /> Timeline</>
           </button>
 
-          <button className="mm-style-197"
+          <button className="mm-homepage-gallery-action-button"
             onClick={() => setCurrentPage("gallery")}
             
           >
-            📸 Gallery
+            <><AppIcon name="home-gallery" alt="Gallery" /> Gallery</>
           </button>
 
-          <button className="mm-style-198" onClick={() => setCurrentPage("favorites")} >❤️ Favorites</button>
+          <button className="mm-homepage-favorites-action-button mm-favorites-contrast" onClick={() => setCurrentPage("favorites")} ><><AppIcon name="home-favorites" alt="Favorites" /> Favorites</></button>
 
-          <button className="mm-style-199"
+          <button className="mm-homepage-open-map-action-button"
             onClick={() => setCurrentPage("map")}
             
           >
-            🗺️ Open Memory Map
+            <><AppIcon name="map" alt="Map" /> Open Memory Map</>
           </button>
         </div>
 
       </nav>
 
-      <section className="mm-style-200" >
+      <section className="mm-homepage-hero-section" >
 
-        <h1 className="mm-style-201" >
-          Every Place Has a{" "}
-          <span className="mm-style-202" >
-            Story.
+        <h1 className="mm-homepage-hero-heading" >
+          TOO GOOD TO {" "}
+          <span className="mm-homepage-hero-highlight" >
+            FORGET.
           </span>
         </h1>
 
-        <p className="mm-style-203" >
+        <p className="mm-homepage-hero-description" >
           Your memories deserve a place on the map.
         </p>
 
-        <button className="mm-style-204"
+        <button className="mm-homepage-explore-memories-button"
           onClick={() => setCurrentPage("map")}
           
         >
@@ -1694,21 +1411,7 @@ function App() {
 
       </section>
 
-      <section className="mm-style-205" >
-
-        {[
-          ["EXPLORE"],
-          ["CAPTURE"],
-          ["RELIVE"]
-        ].map((item, index) => (
-          <div className="mm-style-206" key={index} style={{ "--feature-card-color": ["#e3f11e", "#3ec71c", "#cc4848"][index] }}>
-            <h2>{item[0]}</h2>
-            <h3>{item[1]}</h3>
-            <p>{item[2]}</p>
-          </div>
-        ))}
-
-      </section>
+      
 
     </div>
   );
